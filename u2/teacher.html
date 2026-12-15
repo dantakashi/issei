@@ -28,6 +28,12 @@ html,body{margin:0;height:100%;background:#f3eee2;font-family:"BIZ UDPGothic","N
 #slide .two{display:flex;gap:2vw;align-items:flex-start}#slide .two>div{flex:1}
 #slide table.all{border-collapse:collapse;width:100%;font-size:.86em}#slide table.all th,#slide table.all td{border:1px solid #cdbfa7;padding:.2em .5em;text-align:center}#slide table.all th{background:#e9e0cb}
 #slide table.all td.wet{background:#e3eef6;font-weight:bold;font-size:1.25em;color:#1f3d57}
+#slide ul.refs{font-size:.62em;color:#6b5f50;line-height:1.5;margin:.3em 0;padding-left:1.2em}
+#hold{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62%;background:#fbf7ee;border:.35vw solid #4a3b32;border-radius:1.2vw;padding:1.4vw 2vw;font-size:1.7vw;box-shadow:0 .6vw 2vw rgba(0,0,0,.45)}
+#hold h1{font-size:1.9em;margin:.2em 0 .1em}#hold p{margin:.3em 0;line-height:1.5}#hold .tm{display:inline-block;background:#2a3a4a;color:#fff;border-radius:.3em;padding:.05em .5em;font-weight:bold;font-size:1.5em}
+#hold.klv4{border-color:#7a1fa0;background:#fbf2fe}#hold.klv4 h1{color:#7a1fa0}#hold.kwater{border-color:#2f5f8a;background:#eef5fa}
+#hold .cnt{display:flex;gap:.6vw;margin:.6vw 0}#hold .cnt div{flex:1;background:#fff;border:2px solid #cdbfa7;border-radius:.6vw;text-align:center;padding:.3vw;font-size:.72em}#hold .cnt b{display:block;font-size:2.4em;line-height:1.1}
+.rooms{border:2px solid #cdbfa7;border-radius:.6vw;padding:.4vw;background:#fff}.rooms b{display:block;margin-bottom:.2vw}.rooms button{margin:.15vw;padding:.15em .5em;font-size:.92em}
 #side{grid-row:1/3;grid-column:2;border-left:2px solid #4a3b32;overflow:auto;padding:.6vw;font-size:1.02vw;background:#fbf7ee}
 .fam{border:2px solid #cdbfa7;border-radius:.6vw;padding:.4vw .5vw;margin-bottom:.5vw;background:#fff;cursor:pointer}
 .fam.sel{border-color:#c0503a;box-shadow:0 0 0 2px #c0503a}.fam h3{margin:0 0 .2vw;font-size:1.2em;display:flex;justify-content:space-between}
@@ -42,7 +48,7 @@ button.go{background:#d2452f;color:#fff;border-color:#fff}button.on{background:#
 </head>
 <body>
 <div id="wrap">
-  <div id="stage"><canvas id="cv" width="1280" height="720"></canvas><div id="slide"></div></div>
+  <div id="stage"><canvas id="cv" width="1280" height="720"></canvas><div id="slide"></div><div id="hold"></div></div>
   <div id="side"></div>
   <div id="bar"></div>
 </div>
@@ -2400,9 +2406,13 @@ const U = { G };
 const T17 = 240;
 const TM = U.TM = { RAIN: 180, STRONG: T17, RADAR: T17 + G.M_RADAR, LV4: T17 + G.M_LV4, ROAD: T17 + G.M_ROAD, FLOOR: T17 + G.M_FLOOR, END: T17 + G.M_PEAK };
 /* 時計の進み方（ゲームの1分が実何秒か）。町を歩ける 17:30 までは 1分＝1秒（歩いて1分＝1目もり）。
-   17:30〜17:50 は家の中の山場なので、ゆっくり。水が上がる 18:00 からは早送り。15:00〜18:30 で実3分45秒 */
-U.SPM = [[TM.RADAR, 1], [TM.ROAD, 2.5], [TM.FLOOR, 1], [TM.END, 0.5]];
-U.secPerMin = T => { for (const [t, v] of U.SPM) if (T < t) return v; return 0.5; };
+   17:30〜17:50 は家の中の山場なので、ゆっくり。水が上がる 17:50 からは、建物の中で身を守る時間（v3 で、早送りをやめた）。
+   15:00〜18:30 で実4分5秒。このほかに、時刻の変わり目ごとの「一呼吸」（U.HOLD_SEC 秒×6回）が入る */
+U.SPM = [[TM.RADAR, 1], [TM.ROAD, 2.5], [TM.FLOOR, 1.5], [TM.END, 1]];
+U.secPerMin = T => { for (const [t, v] of U.SPM) if (T < t) return v; return 1; };
+/* 一呼吸: 時刻の変わり目で時計を止めて、全員の画面に「いまの状況」を出す（本人 12-15「フェーズ変化前に少し一呼吸状況確認が欲しい。通知とかじゃなくて」） */
+U.BEATS = [TM.RAIN, TM.STRONG, TM.RADAR, TM.LV4, TM.ROAD, TM.FLOOR];
+U.HOLD_SEC = 7;
 U.realSec = (a, b) => { let s = 0; for (let t = a; t < b; t += 0.5) s += 0.5 * U.secPerMin(t); return s; };
 U.T_START = 120;                        // 15:00。1日はここから流す（13:00〜15:00 は流さない）
 U.clock = T => { const m = Math.floor(Math.max(0, T) + 1e-6); return (13 + Math.floor(m / 60)) + ':' + String(m % 60).padStart(2, '0'); };
@@ -2418,10 +2428,10 @@ U.NEWS = [
   { T: U.T_START, k: 'info', h: 'のんびりした日。', b: '夕方は、河原の広場で夏祭りがある。花火も上がるらしい。きょうの天気は、くもりだ。' },
   { T: TM.RAIN, k: 'rain', h: '雨、ふってきた。', b: '「……くもりって、言ってなかった？」' },
   { T: TM.STRONG, k: 'rain', h: '雨、強まる。', b: '遠くで、ゴロゴロ鳴ってる。' },
-  { T: TM.RADAR, k: 'radar', h: '雨雲レーダーが真っ赤。', b: 'ここは、1時間に100mmをこえた。外にいる人は、いまいる建物の中で待つ。' },
+  { T: TM.RADAR, k: 'radar', h: '雨が、急に強まった。', b: '前が見えない。かみなりも近い。外にいる人は、近くの建物へ走る。ここからは、だれも外を歩けない。' },   // v3: 雨雲レーダーは、スマホの中で見る（知らせの文からは外した）
   { T: TM.LV4, k: 'lv4', h: 'レベル4　大雨危険警報', b: 'このあと、川があふれます。外へは出ない。' + U.clock(TM.ROAD) + ' には作業をやめて、全員が2階へ上がる。' },
-  { T: TM.ROAD, k: 'water', h: '道路に、水がたまりはじめた。', b: '作業は、ここで終わる。全員、2階へ上がる。' },
-  { T: TM.FLOOR, k: 'water', h: '水が、床下まで来た。', b: 'もう、1階には下りない。' },
+  { T: TM.ROAD, k: 'water', h: '道路に、水がたまりはじめた。', b: '作業は、ここで終わる。全員、2階へ上がる。', out: '水が、建物に入ってくる。階段で、上の階へ上がる。' },   // out＝家の外の建物にいる人への文
+  { T: TM.FLOOR, k: 'water', h: '水が、床下まで来た。', b: 'もう、1階には下りない。', out: '1階は、水の中だ。上の階にいる。' },
   { T: TM.END, k: 'water', h: '川も、あふれた。', b: '水面は、地面から' + (G.WATER_GROUND / 100) + 'mになった。' },
 ];
 U.HONTO = ['ものと車を動かすのは、強い雨になる前。',
@@ -2429,6 +2439,40 @@ U.HONTO = ['ものと車を動かすのは、強い雨になる前。',
   '強い雨の中で、車は出さない。水の出た道や、川と橋の近くは歩かない。',
   '水が引いたら、片づける前に、こわれたものの写真をとる。'];
 U.FURI = ['いちばん「うわっ」となった瞬間は？', '先に守ったのは何？ それは、なぜ？', '雨がふる前の日にもどれるなら、何をどこに置く？'];
+/* スマホのニュース（動かす版の設定。文は鈴の案で、点検前の仮）。T＝出る時刻。どれも町やほかの土地で本当に起きていること（うその知らせは無い）。
+   大雨につながる知らせは おそく出て、ほかの知らせ（地震・暑さ・事故）が先に目に入る（本人 12-15「ニュースサイトに飛んで、どこどこで地震とかでミスリード誘える」） */
+U.FEED = [
+  { T: 96, c: '地域', h: 'U市の夏祭りは、今夜18時から。河原の広場で、花火も上がる。' },
+  { T: 112, c: '地震', h: '14時52分ごろ、となりの県で震度4。この地震で、津波の心配はない。' },
+  { T: 131, c: '天気', h: '台風8号は、日本の南の海を西へ進んでいる。' },
+  { T: 144, c: '地域', h: 'U市で、熱中症とみられる3人が病院へ運ばれた。最高気温は35度だった。' },
+  { T: 160, c: '地震', h: '震度4の地域では、1週間ほど、同じくらいのゆれに注意。家具の固定を確かめよう。' },
+  { T: 178, c: '交通', h: '国道で事故。U駅前の通りが、こんでいる。' },
+  { T: 206, c: '天気', h: 'U市に、大雨と かみなりの注意報が出た。' },
+  { T: 238, c: '地域', h: 'かみなりで、U駅のまわりの約300けんが停電した。10分ほどで、もどった。' },
+  { T: 254, c: '地域', h: 'U川の水が、ふえている。河原の夏祭りは中止になった。' },
+  { T: 272, c: '天気', h: 'U市の上に、線状降水帯。同じ場所で、強い雨がふり続いている。' },
+  { T: TM.LV4, c: '警報', h: 'レベル4　大雨危険警報。このあと、川があふれます。', push: true },
+];
+/* 家族に送るひとこと（スマホの「家族」。自分の身を守った人だけが送れる） */
+U.SAY = ['2階へ上がってほしい。', 'ブレーカーを落としてほしい。', 'こっちは無事だ。', 'そっちは大丈夫？'];
+U.MSG_SAFE = 'まず、自分の身を守る。上の階へ上がると、家族と話せる。';
+/* 次の日（電気と水道が止まったまま、家で1日すごす）。q＝起きること、ids＝それに使えるもの（持ちものの一覧の id）。
+   出どころ: 使えるものと数え方は、紙の v2.3 の持ちもの（「2L×6本」「4人1日分」「60回分」）。時刻と文は動かす版の設定 */
+U.DAY2 = [   // ref＝目安の数字と出どころ（_research/sources_2026-12-15.md の A-01・A-16・A-10・A-46・B1-09・A-21。集めたのは別の目で、ページを開いて確かめた、とある）
+  { t: '6:00', q: 'のどが、かわいた。水道は、出ない。', ids: ['S13'], ref: '水は、1人1日3リットルが目安である。2L×6本は、4人で1日分になる。（首相官邸「災害への備え」）' },
+  { t: '6:30', q: 'トイレに行きたい。水は、流れない。', ids: ['S16'], ref: 'トイレは、1人1日5回が目安である。60回分は、4人で3日分になる。（内閣府のガイドライン）' },
+  { t: '7:00', q: '朝ごはんの時間だ。冷蔵庫は、水につかった。', ids: ['S14'], ref: '食べものは、最低3日分、できれば1週間分がのぞましい。（農林水産省）' },
+  { t: '7:10', q: 'お湯をわかしたい。ガスも電気も、止まっている。', ids: ['S20'], ref: 'カセットボンベは、1人1週間で約6本が目安である。（農林水産省）' },
+  { t: '7:30', q: 'いつもの薬を飲む時間だ。', ids: ['S15'] },
+  { t: '8:00', q: '服がぬれて、体が冷えている。', ids: ['S21'] },
+  { t: '9:00', q: '町がどうなっているか、知りたい。', ids: ['S19', 'S18'] },
+  { t: '11:00', q: 'スマホの電池が、のこり少ない。', ids: ['S18'] },
+  { t: '13:00', q: '保険の会社に、電話をかける。', ids: ['S08'], note: '書類がなくても、保険金は請求できる。' },
+  { t: '15:00', q: '町に、電気がもどった。', ids: [], brk: true, ref: '水につかった家電や配線に電気が流れると、火が出ることがある（通電火災）。家をはなれる時は、ブレーカーを落とす。（総務省消防庁）' },
+  { t: '19:00', q: '日がくれた。この家の電気は、まだ使えない。', ids: ['S17'], ref: '懐中電灯は、できれば1人に1つ用意する。（総務省消防庁）' },
+  { t: '21:00', q: 'ねる時間だ。ふとんは、2階にある。', ids: ['S21'] },
+];
 
 /* ───── 人物 ───── */
 U.PLAYABLE = [0, 1, 2, 3, 4, 5, 6, 7, 8];   // 赤ちゃんは、動かす人物ではない（家にいる。U.BABY）
@@ -2542,15 +2586,27 @@ const HG = U.HG = { CW, W: CW * G.COLS, STAIR1: 2.5 * CW, STAIR2: 0.7 * CW, BRK:
 U.cellWet = c => c.floor === 1 && c.h < G.WATER_FLOOR;
 U.cellX = (c, tl) => (c.col + (tl ? tl.w : 1) / 2) * CW;
 U.colCells = (floor, col) => G.cells.filter(c => c.floor === floor && c.col === col).sort((a, b) => a.h - b.h);
-/* tl を、マス anchor を左下にして置けるか。置けるなら使うマス。occ＝ふさがっているマス、allow＝使ってよいマス */
+/* 置き場（v3）: 1つの置き場に、小さいものは いくつも入る（本人 12-15「2階の枠が埋まって、置ききれない。通帳とか薬とかって棚に収納してるし」）。
+   置き場1つの大きさ＝U.CAP。ものの大きさ＝U.vol（軽いもの1・中くらい2・大きいもの4）。2マスのもの（ソファ・テレビ）は、空の置き場2つをふさぐ */
+U.CAP = 4;
+U.vol = tl => tl.w > 1 ? U.CAP : tl.kg <= 0.6 ? 1 : tl.kg <= 4.5 ? 2 : 4;
+/* 生き物（v3）: 犬と猫は、置くものではない。家の中を自分で歩く（本人 12-15「猫は設置物ではなくない？」）。鳥は かごごと運ぶので、もののまま */
+U.isPet = id => { const tl = TILE[id]; return !!tl && (tl.icon === 'dog' || tl.icon === 'cat'); };
+/* tl を、マス anchor を左下にして置けるか。置けるなら使うマス。occ＝置き場ごとの うまり方（U.occ）、allow＝使ってよいマス */
 U.footprint = (tl, anchor, occ, allow) => {
-  const c = CELL[anchor]; if (!tl || !c) return null; const free = id => !occ[id];
-  if (tl.w === 1) return allow(c) && free(c.id) ? [c.id] : null;
+  const c = CELL[anchor]; if (!tl || !c) return null; const used = id => occ[id] ? occ[id].u : 0;
+  if (tl.w === 1) return allow(c) && !(occ[c.id] && occ[c.id].big) && used(c.id) + U.vol(tl) <= U.CAP ? [c.id] : null;
   const nb = G.cells.find(x => x.floor === c.floor && x.col === c.col + 1 && x.h === c.h); if (!nb) return null;
   if (tl.h === 2) { if (c.h !== 0) return null; if (!G.L_SPOTS[c.floor].some(p => p[0] === c.col && p[1] === nb.col)) return null; }
-  return allow(c) && allow(nb) && free(c.id) && free(nb.id) ? [c.id, nb.id] : null;
+  return allow(c) && allow(nb) && !used(c.id) && !used(nb.id) ? [c.id, nb.id] : null;
 };
-U.occ = (F, except) => { const o = {}; for (const id in F.items) { const it = F.items[id]; if (id !== except && it.at) it.at.forEach(c => o[c] = id); } return o; };
+/* 置き場ごとの うまり方。{ マス: { u 使っている大きさ, big 2マスのものがある, ids 入っているもの（置いた順） } } */
+U.occ = (F, except) => { const o = {}; for (const id of Object.keys(F.items).sort((a, b) => (F.items[a].n || 0) - (F.items[b].n || 0))) { const it = F.items[id]; if (id === except || !it.at) continue; const tl = TILE[id], v = U.vol(tl);
+  it.at.forEach(c => { const e = o[c] || (o[c] = { u: 0, big: false, ids: [] }); e.u += v; e.ids.push(id); if (tl.w > 1) e.big = true; }); } return o; };
+/* 置きたいマスがいっぱいなら、同じ階の近い置き場をさがす（はなせば、どこかに置ける） */
+U.nearFree = (tl, anchor, occ, allow, span) => { const c0 = CELL[anchor]; if (!c0) return null; let fp = U.footprint(tl, anchor, occ, allow); if (fp) return fp;
+  const cs = G.cells.filter(c => c.floor === c0.floor && Math.abs(c.col - c0.col) <= (span || 99)).sort((a, b) => Math.abs(a.col - c0.col) - Math.abs(b.col - c0.col) || Math.abs(a.h - c0.h) - Math.abs(b.h - c0.h));
+  for (const c of cs) { fp = U.footprint(tl, c.id, occ, allow); if (fp) return fp; } return null; };
 /* pid が持っているもの。lead＝1人目（動かす側） */
 U.heldBy = (F, pid) => { for (const id in F.items) { const it = F.items[id]; if (it.by === pid) return { id, it, lead: true }; if (it.by2 === pid) return { id, it, lead: false }; } return null; };
 U.itemX = (F, id) => { const it = F.items[id]; return it && it.at ? U.cellX(CELL[it.at[0]], TILE[id]) : null; };
@@ -2581,6 +2637,54 @@ U.ROOMS = {
   densha: { fl: 1, cols: 16, off: true, name: '電車' },
 };
 U.ACT.friend = { g: 'whack', skin: 'mogura', name: 'ゲーム' }; U.ACT.kaisha = { g: 'seq', skin: 'work', name: '仕事' };
+/* 建物の中に置いてあるもの [階, 列, 種類]（絵は scene.js の PR）。v3 で、きまりにも使う（のぼる・電気がもれる）ので、ここへ移した */
+U.PROPS = {
+  school: [[1, 1, 'geta'], [1, 3.2, 'geta'], [1, 6, 'board'], [1, 10.2, 'plant'], [2, 2, 'board'], [2, 1.5, 'desk'], [2, 3.5, 'desk'], [2, 5.5, 'desk'], [2, 7.5, 'desk'], [2, 9.5, 'desk'], [3, 2, 'board'], [3, 1.5, 'desk'], [3, 3.5, 'desk'], [3, 5.5, 'desk'], [3, 7.5, 'desk'], [3, 9.5, 'desk']],
+  hospital: [[1, 1.5, 'counter'], [1, 5, 'chairs'], [1, 7.6, 'chairs'], [1, 10, 'plant'], [2, 1.5, 'bed'], [2, 5, 'bed'], [2, 8.2, 'bed'], [3, 1.5, 'bed'], [3, 5, 'bed'], [3, 8.2, 'bed'], [4, 1.5, 'bed'], [4, 5, 'bed'], [4, 8.2, 'bed']],
+  juku: [[1, 1.5, 'counter'], [1, 5, 'chairs'], [2, 1, 'board'], [2, 2, 'desk'], [2, 3.6, 'desk'], [2, 5.2, 'desk']],
+  hall: [[1, 1, 'plant'], [1, 2.5, 'seats'], [1, 5.5, 'seats'], [1, 8.5, 'seats'], [1, 11.4, 'plant'], [2, 2, 'bench'], [2, 5, 'pcdesk'], [2, 8, 'bench'], [2, 11, 'vending']],
+  gs: [[1, 1.5, 'counter'], [1, 5, 'vending'], [1, 7, 'tire']],
+  game: [[1, 1.5, 'arcade'], [1, 3, 'arcade'], [1, 4.5, 'arcade'], [1, 6, 'arcade'], [1, 7.4, 'vending'], [2, 1.5, 'arcade'], [2, 3, 'arcade'], [2, 5, 'bench'], [2, 7.4, 'vending']],
+  super: [[1, 1.5, 'regi'], [1, 4.5, 'shelf'], [1, 6.6, 'shelf'], [1, 8.7, 'shelf'], [1, 10.8, 'shelf'], [2, 1.5, 'shelf'], [2, 3.6, 'shelf'], [2, 6, 'bench'], [2, 8.5, 'vending'], [2, 10, 'plant']],
+  friend: [[1, 1.2, 'sofa'], [1, 4.2, 'tv'], [1, 6.8, 'plant'], [2, 1.5, 'bed'], [2, 5, 'pcdesk']],
+  station: [[1, 2, 'gate'], [1, 3, 'gate'], [1, 4, 'gate'], [1, 6, 'vending'], [1, 8, 'bench'], [1, 11, 'bench'], [1, 13.5, 'plant'], [2, 1.5, 'shelf'], [2, 3.6, 'shelf'], [2, 6.5, 'bench'], [2, 9.5, 'vending'], [2, 12, 'bench']],
+  conveni: [[1, 1.5, 'regi'], [1, 4.2, 'shelf'], [1, 6.3, 'shelf'], [1, 8.4, 'vending']],
+  kaisha: [[1, 2, 'pcdesk'], [1, 5.5, 'pcdesk'], [1, 9, 'pcdesk'], [1, 12, 'copier'], [1, 13.6, 'plant']],
+};
+/* 種類ごとの、はば w（cm）・上の面の高さ h（cm）・climb＝上にのぼれる・elec＝電気で動いている（水が来ると、まわりの水に電気がもれる） */
+U.PROP = { shelf: { w: 104, h: 150, climb: 1 }, regi: { w: 112, h: 92, climb: 1, elec: 1 }, arcade: { w: 62, h: 152, elec: 1 }, desk: { w: 58, h: 66, climb: 1 }, bed: { w: 168, h: 50, climb: 1 }, chairs: { w: 126, h: 40, climb: 1 },
+  counter: { w: 156, h: 108, climb: 1 }, vending: { w: 66, h: 164, elec: 1 }, gate: { w: 34, h: 88, elec: 1 }, bench: { w: 128, h: 42, climb: 1 }, pcdesk: { w: 126, h: 70, climb: 1, elec: 1 }, copier: { w: 78, h: 112, climb: 1, elec: 1 },
+  geta: { w: 112, h: 124, climb: 1 }, seats: { w: 156, h: 44, climb: 1 }, tire: { w: 80, h: 60, climb: 1 }, sofa: { w: 112, h: 45, climb: 1 }, tv: { w: 116, h: 35, elec: 1 } };
+/* 水の来る建物の分電盤（1階のかべ。x＝cm）。落とすと、その建物の水には電気がもれない */
+U.RBRK = { super: 245, game: 56, station: 316, hospital: 272, friend: 216, juku: 272, conveni: 226 };
+U.ROOM_F0 = 14;                         // 建物の1階の床は、地面から14cm 上
+/* 床からの水の深さ（cm）。f＝階。2階より上は 0 */
+U.roomDepth = (k, T, f) => (f || 1) > 1 ? 0 : k === 'home' ? U.waterFloor(T) : Math.max(0, U.roomWater(k, T) - U.ROOM_F0);
+/* k の建物の f 階で、のぼれるもの・電気がもれるもの。x0〜x1＝はば、h＝上の面 */
+U.roomProps = (k, f) => (U.PROPS[k] || []).filter(p => p[0] === f && U.PROP[p[2]]).map(p => { const d = U.PROP[p[2]]; return { x0: p[1] * 60, x1: p[1] * 60 + d.w, h: d.h, climb: !!d.climb, elec: !!d.elec, type: p[2] }; });
+/* 水に電気がもれているか（水がコンセントの高さをこえて、分電盤が落ちていない）。brk＝落としたか */
+U.liveWater = (k, T, brk) => !brk && U.roomDepth(k, T, 1) >= G.OUTLET_H && U.roomProps(k, 1).some(p => p.elec);   // 電気で動くものが無い階では、もれない（点検3回目）
+/* x が、電気のもれている所か（電気で動くものから 60cm まで） */
+U.shockAt = (k, x) => U.roomProps(k, 1).some(p => p.elec && x > p.x0 - 60 && x < p.x1 + 60);
+/* 水の深さと、体。歩く速さの倍率と うく深さは、動かす版の設定。区切りの深さは、公的な数字に合わせた（_research/sources_2026-12-15.md）:
+   20cm＝小学5〜6年生は避難がむずかしい（B4-08）／30cm＝地下の行動の限界（B4-10）／50cm＝流れがゆるくても大人が歩きにくい（B4-02）／70cm＝伊勢湾台風で大人の男性が歩けた上限（B4-04）。
+   80cm より深い所では、足をとられて うく、とした（うく深さそのものの出どころは無い） */
+U.wade = d => d < 10 ? 1 : d < 20 ? 0.8 : d < 30 ? 0.6 : d < 50 ? 0.4 : d < 70 ? 0.25 : 0.15;
+U.FLOAT_CM = 80;
+/* けっかに出す文。体の文が無くても、水の来る建物の1階で 18:30 をむかえた人には、そう出す（点検3回目: 棚の上で終えた人が、2階にいた人と見分けられなかった） */
+U.endNote = w => U.bodyNote(w.body) || (w.end && w.end !== 'home' && PL[w.end] && U.floods(w.end) && (w.f || 1) === 1 ? '水の来る建物の1階で、18:30 をむかえた' : '');
+/* けっかに出す体のようす。深さの言い方は、国土交通省の資料の表（50cm 未満＝ひざまで・50cm〜1m＝腰まで。B4-25）に合わせた */
+U.bodyNote = b => !b ? '' : b[2] ? '流されて、助けられた' : b[1] ? '水の中で、しびれた' : b[0] >= 100 ? '胸まで水につかった' : b[0] >= 50 ? '腰まで水につかった' : b[0] >= 25 ? 'ひざまで水につかった' : '';
+/* 水にうくもの（深くなった建物の1階に流れてくる）。[x の最初の位置, 種類] */
+U.DEBRIS = [[0.22, 'wood'], [0.5, 'box'], [0.78, 'wood']];
+/* 17:30 に外にいる人が、建物まで走る道すじ（点のならび）。道の点をたどって、入口へ */
+U.dashRoute = (x, y, key) => { const p = PL[key]; if (!p) return []; const door = [p.node[0], p.node[1]], out = [];
+  if (Math.hypot(x - door[0], y - door[1]) > 1.1) { let n0 = null, bd = 99; for (const k in NODES) { const d = Math.hypot(NODES[k][0] - x, NODES[k][1] - y); if (d < bd) { bd = d; n0 = k; } }
+    const r = U.path(n0, key) || [n0]; let i = 0; if (r.length > 1 && segD(x, y, NODES[r[0]], NODES[r[1]]) < 0.5) i = 1;   // もう道の上にいたら、後ろの点へはもどらない
+    for (; i < r.length; i++) out.push([NODES[r[i]][0], NODES[r[i]][1]]); }
+  out.push(door); return out; };
+/* 家族と話せるか（17:30 からは、自分の身を守った人だけ。家にいる人は、いつでも） */
+U.safeNow = (P, T) => !P || T < TM.RADAR || P.s === 'h' ? true : P.s === 't' ? false : !U.floods(P.k) || (P.f || 1) >= 2;
 U.roomName = k => k === 'h' ? '家' : k === 't' ? '町' : PL[k] ? PL[k].name : (U.ROOMS[k] && U.ROOMS[k].name) || '';
 /* 横から見る場面の形。S1＝階段の下（その階での x）、S2＝階段の上（1つ上の階での x） */
 U.roomGeom = k => { if (k === 'home') return { W: HG.W, fl: 2, S1: HG.STAIR1, S2: HG.STAIR2, home: true }; const r = U.ROOMS[k]; return { W: r.cols * CW, fl: r.fl, S1: r.st != null ? (r.st + 0.5) * CW : null, S2: r.st != null ? (r.st - 1.3) * CW : null }; };
@@ -2597,29 +2701,39 @@ U.mustStay = (F, at, pid) => !!F.baby && U.canBaby(F.p[pid].role) && !F.m.some(q
 U.MSG_STAY = '赤ちゃんをだっこできる人が、家にいなくなる。';   // 家を出ようとして、止められた時の文（ゆうきが家にいても出るので、「1人にできない」とは書かない）
 
 /* ───── 家族 ───── */
-const newFam = no => ({ no: String(no), m: [], p: {}, items: {}, baby: null, breaker: false, first: null, rev: 0, init: null, res: [] });
+const newFam = no => ({ no: String(no), m: [], p: {}, items: {}, baby: null, breaker: false, first: null, rev: 0, init: null, res: [], seq: 0, ping: null, say: null });
 const owned = (F, pid) => Object.values(F.items).filter(it => it.owner === pid).length;
-/* けっか。wet＝1階でぬれた／dry1＝1階の高い所／up＝2階 */
-U.result = F => {
+/* 生き物の最初のようす。f 階・x（cm）・d 向き・a 動いているか・h 乗っている高さ・tx 行き先・wait 休む秒 */
+const newPet = (f, x) => ({ f: f === 2 ? 2 : 1, x: Math.max(70, Math.min(HG.W - 40, x || 300)), d: 1, a: 0, h: 0, tx: null, wait: 1 + Math.random() * 3, esc: 0, swam: false, upT: null });
+/* けっか。wet＝1階でぬれた／dry1＝1階の高い所／up＝2階。pos＝終わった時の位置（先生機が持っている） */
+U.result = (F, pos) => {
   const wet = [], dry1 = [], up = [];
-  for (const id in F.items) { const it = F.items[id]; if (!it.at) { up.push(id); continue; } const c = CELL[it.at[0]]; (c.floor === 2 ? up : U.cellWet(c) ? wet : dry1).push(id); }
+  for (const id in F.items) { const it = F.items[id]; if (it.pet) { (it.pet.swam || (!it.lift && it.pet.f !== 2) ? wet : up).push(id); continue; }   // 犬と猫: 水が来る前に2階にいたか
+    if (!it.at) { up.push(id); continue; } const c = CELL[it.at[0]]; (c.floor === 2 ? up : U.cellWet(c) ? wet : dry1).push(id); }
   const ord = t => G.tiles.findIndex(x => x.id === t); [wet, dry1, up].forEach(a => a.sort((a, b) => ord(a) - ord(b)));
   const cnt = { 3: 0, 2: 0, 1: 0, star: 0, tri: 0 }; wet.forEach(t => { const x = TILE[t]; if (cnt[x.price] != null) cnt[x.price]++; if (x.star) cnt.star++; if (x.tri) cnt.tri++; });
   const all = Object.keys(F.items), tri = up.filter(t => TILE[t].tri).length, triAll = all.filter(t => TILE[t].tri).length;
   return { wet, dry1, up, n: all.length, cnt, tri, triAll, starAll: all.filter(t => TILE[t].star).length, breaker: !!F.breaker, first: F.first, baby: F.baby ? { upT: F.baby.upT, how: F.baby.how, auto: !!F.baby.auto, alone: !!F.baby.alone } : null,
-    who: F.m.map(p => ({ pid: p, role: F.p[p].role, homeT: F.p[p].homeT, at: F.p[p].at1730, fun: F.p[p].fun || 0 })) };
+    who: F.m.map(p => { const P = pos && pos[p], x = F.p[p]; return { pid: p, role: x.role, homeT: x.homeT, at: x.at1730, fun: x.fun || 0,
+      end: !P ? null : P.s === 'h' ? 'home' : P.s === 'i' ? P.k : '外', f: P ? P.f || 1 : null, body: x.body || null }; }) };   // end＝18:30 にいた場所、body＝[いちばん深かった水 cm, しびれた回数, 流された]
 };
+/* 次の日: けっかの r から、U.DAY2 の1つずつに「使えるものが2階にあるか」を付ける。st＝ok（かわいている）／wet（ぬれた）／none（家に無い） */
+U.day2 = r => U.DAY2.map(d => { const dry = d.ids.filter(id => r.up.includes(id) || r.dry1.includes(id)), wet = d.ids.filter(id => r.wet.includes(id));
+  return { t: d.t, q: d.q, ids: d.ids, note: d.note || '', ref: d.ref || '', st: d.brk ? (r.breaker ? 'bok' : 'bng') : dry.length ? 'ok' : d.note ? 'free' : wet.length ? 'wet' : 'none', use: dry[0] || wet[0] || null }; });   // free＝ものが無くても、できる（note に、わけ）／bok・bng＝ブレーカーを落としてあったか
+/* 国のチェックリストにあって、このゲームの持ちものの一覧に無いもの（首相官邸のチェックリスト・気象庁のリーフレット・消防庁のチェックシートから。A-32・A-35・A-36・A-42・A-48） */
+U.DAY2_MORE = 'めがね・生理用品・赤ちゃんのミルクとおむつ・歯ブラシ・現金';
 
 /* ───── 先生機（部屋の持ち主）。きまりの判定は全部ここ ───── */
-const PHASES = U.PHASES = ['lobby', 'role', 'setup', 'ready', 'day', 'result', 'honto', 'night', 'furi'];
+const PHASES = U.PHASES = ['lobby', 'role', 'setup', 'ready', 'day', 'result', 'honto', 'night', 'day2', 'furi'];   // day2＝次の日（v3。手もとのもので1日すごす）
 class Host {
   constructor(o) { o = o || {}; this.emit = o.emit || (() => {}); this.onChange = o.onChange || (() => {});
-    this.R = o.load || { code: o.code || '0000', ph: 'lobby', round: 1, T: 0, run: false, sp: 1, seq: 1, fams: {} };
-    this.pos = {}; this.bots = {}; this.claims = {}; this.acc = 0; this.ppAcc = 0; this.famMax = o.famMax || 4; }
+    this.R = o.load || { code: o.code || '0000', ph: 'lobby', round: 1, T: 0, run: false, sp: 1, seq: 1, fams: {}, hold: null, beat: 0, rb: {} };
+    if (!this.R.rb) this.R.rb = {};   // rb＝分電盤を落とした建物（建物 → 落とした時刻）。hold＝一呼吸の最中（{ T, left のこり秒, stay 止めたまま }）。beat＝すんだ一呼吸の時刻
+    this.pos = {}; this.bots = {}; this.claims = {}; this.acc = 0; this.ppAcc = 0; this.famMax = o.famMax || 4; this.holdSec = o.holdSec == null ? U.HOLD_SEC : o.holdSec; }
   famOf(pid) { for (const k in this.R.fams) if (this.R.fams[k].p[pid]) return this.R.fams[k]; return null; }
   fams() { return Object.values(this.R.fams).filter(F => F.m.length).sort((a, b) => a.no - b.no); }
   roster() { const a = {}; for (const F of this.fams()) for (const p of F.m) a[p] = [F.no, F.p[p].role, F.p[p].nick]; return { t: 'ros', a }; }
-  st(F) { const R = this.R; return { t: 'st', ph: R.ph, round: R.round, T: R.T, run: R.run, sp: R.sp, seq: R.seq, day: R.day || 0, fam: F }; }
+  st(F) { const R = this.R; return { t: 'st', ph: R.ph, round: R.round, T: R.T, run: R.run, sp: R.sp, seq: R.seq, day: R.day || 0, fam: F, hold: R.hold || null, beat: R.beat || 0, rb: R.rb || {} }; }
   push(F) { F.rev++; for (const p of F.m) if (!this.bots[p]) this.emit(p, this.st(F)); this.onChange(); }
   pushAll() { for (const F of this.fams()) this.push(F); const ros = this.roster(); for (const F of this.fams()) for (const p of F.m) if (!this.bots[p]) this.emit(p, ros); }
   /* 入る。もどり値＝ことわるわけ（入れたら null） */
@@ -2648,8 +2762,13 @@ class Host {
   letGo(F, id, pid, force, here) {   // here＝17:50 を過ぎていても、1階に置いてよい（赤ちゃんを先にだっこする人が、持っていたものを置いていく時）
     const it = F.items[id], tl = TILE[id], R = this.R; if (!it) return true;
     if (!it.lift) { if (it.by === pid) it.by = null; return true; }
+    if (it.pet) {   // 犬と猫は、だいていた人の足もとに おろす（置き場は使わない）。17:50 からは、1階には おろさない
+      const P = this.pos[it.by] || {}, late = R.ph === 'day' && R.T >= TM.ROAD && !here; let f = P.s === 'h' ? (P.f || 1) : 1; if (P.q >= 0 && late) f = Math.min(2, f + 1); if (late) f = 2;
+      it.pet.f = f; it.pet.x = Math.max(70, Math.min(HG.W - 40, P.s === 'h' && P.x ? P.x : 300)); it.pet.h = 0; it.pet.tx = null; it.pet.wait = 1.5; it.pet.a = 0;
+      if (R.ph === 'day') { if (f === 2) { if (it.pet.upT == null) it.pet.upT = R.T; } else it.pet.upT = null; }
+      it.by = it.by2 = null; it.lift = false; return true; }
     const occ = U.occ(F, id), allow = R.ph === 'setup' ? (c => !c.late) : here ? (() => true) : (c => !(R.T >= TM.ROAD && c.floor === 1));
-    const find = ok => { if (it.prev && it.prev.every(c => !occ[c] && ok(CELL[c]))) return it.prev; const P = this.pos[it.by] || {}, f = P.f || 1, x = P.x || 0;
+    const find = ok => { if (it.prev && U.footprint(tl, it.prev[0], occ, ok)) return it.prev; const P = this.pos[it.by] || {}, f = P.f || 1, x = P.x || 0;
       const cs = G.cells.slice().sort((a, b) => (a.floor === f ? 0 : 1) - (b.floor === f ? 0 : 1) || Math.abs(U.cellX(a, tl) - x) - Math.abs(U.cellX(b, tl) - x));
       for (const c of cs) { const fp = U.footprint(tl, c.id, occ, ok); if (fp) return fp; } return null; };
     let fp = find(allow);
@@ -2660,15 +2779,18 @@ class Host {
       if (other && F.p[other] && !(this.pos[other] || {}).off) { it.by = other; it.by2 = null; return true; }
       fp = find(() => true); if (!fp) return true;   // どこにも置けない。持ち上げたまま残す（けっかでは2階に数える）
     }
-    it.at = fp; it.by = it.by2 = null; it.lift = false; return true;
+    it.at = fp; it.n = ++F.seq; it.by = it.by2 = null; it.lift = false; return true;
   }
   autoFill(F, pid) {
     const allow = c => !c.late;
     /* 見本の場所がふさがっていたら、空いている所へ。小さいものは、大きいものの置き場（リビングの床）を後回しにする */
     const big = c => c.h === 0 && G.L_SPOTS[c.floor].some(p => p[0] === c.col || p[1] === c.col) ? 1 : 0, cells = G.cells.slice().sort((a, b) => big(a) - big(b));
     for (const id of PRESET_ORDER.concat(G.tiles.map(x => x.id).filter(x => !PRESET_ORDER.includes(x)))) { if (owned(F, pid) >= G.PICK) break; if (F.items[id]) continue; const occ = U.occ(F), tl = TILE[id];
-      let fp = U.PRESET[id] ? U.footprint(tl, U.PRESET[id], occ, allow) : null; if (!fp) for (const c of cells) { fp = U.footprint(tl, c.id, occ, allow); if (fp) break; }
-      if (fp) F.items[id] = { at: fp, by: null, by2: null, owner: pid, lift: false, prev: null }; }
+      if (U.isPet(id)) { F.items[id] = { at: null, by: null, by2: null, owner: pid, lift: false, prev: null, pet: newPet(1, 200 + Math.random() * 500) }; continue; }
+      const empty = c => !occ[c.id];   // おまかせは、空いている置き場から使う（1つの置き場に重ねない）
+      let fp = U.PRESET[id] ? U.footprint(tl, U.PRESET[id], occ, allow) : null; if (!fp) for (const c of cells) { if (!empty(c)) continue; fp = U.footprint(tl, c.id, occ, allow); if (fp) break; }
+      if (!fp) for (const c of cells) { fp = U.footprint(tl, c.id, occ, allow); if (fp) break; }
+      if (fp) F.items[id] = { at: fp, by: null, by2: null, owner: pid, lift: false, prev: null, n: ++F.seq }; }
     F.p[pid].ok = true;
   }
   /* 参加者のすること。もどり値＝できないわけ（できたら null） */
@@ -2679,6 +2801,7 @@ class Host {
         if (F.m.some(q => q !== pid && F.p[q].role === h)) return 'その人物は、家族がもうえらんだ。'; me.role = h; this.pushAll(); return null; }
       case 'pick': { if (ph !== 'setup') return ''; const tl = TILE[d.id]; if (!tl) return ''; if (F.items[d.id]) return 'それは、もう家にある。';
         if (U.heldBy(F, pid)) return '手がふさがっている。'; if (owned(F, pid) >= G.PICK) return 'もう' + G.PICK + 'つえらんだ。';
+        if (U.isPet(d.id)) { const P = this.pos[pid] || {}; F.items[d.id] = { at: null, by: null, by2: null, owner: pid, lift: false, prev: null, pet: newPet(P.f, P.x) }; me.ok = owned(F, pid) >= G.PICK; break; }   // 犬と猫は、えらんだら、その場から歩き出す
         F.items[d.id] = { at: null, by: pid, by2: null, owner: pid, lift: true, prev: null }; me.ok = false; break; }
       case 'back': { if (ph !== 'setup') return ''; const h = U.heldBy(F, pid); if (!h) return ''; delete F.items[h.id]; me.ok = false; break; }
       case 'auto': { if (ph !== 'setup') return ''; const h = U.heldBy(F, pid); if (h) this.letGo(F, h.id, pid, true); this.autoFill(F, pid); break; }
@@ -2686,6 +2809,8 @@ class Host {
       case 'grab': { if (ph !== 'setup' && !(ph === 'day' && R.run)) return ''; const it = F.items[d.id], tl = TILE[d.id]; if (!it || !tl) return '';
         if (U.heldBy(F, pid) || (F.baby && F.baby.by === pid)) return '手がふさがっている。';
         let two = false;
+        if (it.pet) { if (it.by) return 'ほかの人が、だいている。'; if (ph === 'day') { if (R.T >= TM.ROAD && it.pet.f === 1) return 'もう運ばない。2階へ上がる。'; const why = U.cantCarry(me.role, tl); if (why) return why; this.first(F); } else me.ok = owned(F, pid) >= G.PICK;
+          it.by = pid; it.lift = true; it.prev = null; it.pet.a = 0; it.pet.h = 0; break; }
         if (ph === 'day') { const c = it.at && CELL[it.at[0]]; if (R.T >= TM.ROAD && c && c.floor === 1) return 'もう運ばない。2階へ上がる。';
           const why = U.cantCarry(me.role, tl); if (why) return why; two = U.isTwo(tl); }
         if (it.by) { if (two && !it.by2 && !it.lift && it.by !== pid) { it.by2 = pid; it.lift = true; it.prev = it.at; it.at = null; this.first(F); break; } return 'ほかの人が持っている。'; }
@@ -2693,10 +2818,18 @@ class Host {
         it.by = pid; it.lift = true; it.prev = it.at; it.at = null; if (ph === 'day') this.first(F); else me.ok = false; break; }
       case 'put': { if (ph !== 'setup' && ph !== 'day') return ''; const h = U.heldBy(F, pid); if (!h || !h.lead || !h.it.lift) return '';
         const allow = ph === 'setup' ? (c => !c.late) : (c => !(R.T >= TM.ROAD && c.floor === 1));   // 17:50 からは、1階には置けない
-        const fp = U.footprint(TILE[h.id], d.cell, U.occ(F, h.id), allow); if (!fp) return 'ここには置けない。';
-        h.it.at = fp; h.it.by = h.it.by2 = null; h.it.lift = false; if (ph === 'setup') me.ok = owned(F, pid) >= G.PICK; break; }
-      case 'rel': { const h = U.heldBy(F, pid); if (!h) return ''; if (ph === 'setup' && h.it.prev == null && h.it.lift) { delete F.items[h.id]; break; } if (!this.letGo(F, h.id, pid)) return '置く所が無い。'; break; }
+        if (h.it.pet) { this.letGo(F, h.id, pid, true); if (ph === 'setup') me.ok = owned(F, pid) >= G.PICK; break; }
+        /* 家づくりでは、えらんだ置き場だけ。1日の中では、いっぱいなら近い置き場へ（はなせば、どこかに置ける） */
+        const occ = U.occ(F, h.id), fp = ph === 'setup' ? U.footprint(TILE[h.id], d.cell, occ, allow) : U.nearFree(TILE[h.id], d.cell, occ, allow); if (!fp) return 'ここには置けない。';
+        h.it.at = fp; h.it.n = ++F.seq; h.it.by = h.it.by2 = null; h.it.lift = false; if (ph === 'setup') me.ok = owned(F, pid) >= G.PICK; break; }
+      case 'rel': { const h = U.heldBy(F, pid); if (!h) return ''; if (ph === 'setup' && h.it.prev == null && h.it.lift && !h.it.pet) { delete F.items[h.id]; break; } if (!this.letGo(F, h.id, pid)) return '置く所が無い。'; if (ph === 'setup') me.ok = owned(F, pid) >= G.PICK; break; }
       case 'brk': { if (ph !== 'day' || !R.run) return ''; if (R.T >= TM.ROAD) return 'もう運ばない。2階へ上がる。'; if (F.breaker) return ''; F.breaker = true; F.brkT = R.T; break; }
+      /* 建物の分電盤（v3）。水がコンセントまで来たら、もうさわらない */
+      case 'rbrk': { if (ph !== 'day' || !R.run) return ''; const P = this.pos[pid], k = P && P.s === 'i' ? P.k : null; if (!k || U.RBRK[k] == null || (P.f || 1) !== 1) return ''; if (R.rb[k] != null) return '';
+        if (U.roomDepth(k, R.T, 1) > 0) return '床に水が来ている。分電盤には、もうさわらない。'; /* 点検3回目: 水が床に来たら、さわらない */ R.rb[k] = R.T; me.rbrk = k; this.pushAll(); return null; }
+      /* 家族に知らせる（v3）: 家のものを指さす・ひとこと送る。17:30 からは、自分の身を守った人だけ */
+      case 'ping': { if (ph !== 'day') return ''; if (!F.items[d.id]) return ''; if (!U.safeNow(this.pos[pid], R.T)) return U.MSG_SAFE; F.ping = { id: String(d.id), by: pid, T: R.T, n: (F.ping ? F.ping.n : 0) + 1 }; break; }
+      case 'say': { if (ph !== 'day') return ''; const k = d.k | 0; if (k < 0 || k >= U.SAY.length) return ''; if (!U.safeNow(this.pos[pid], R.T)) return U.MSG_SAFE; F.say = { k, by: pid, T: R.T, n: (F.say ? F.say.n : 0) + 1 }; break; }
       /* 赤ちゃん: あやす・だっこする・おろす */
       case 'calm': { const B = F.baby; if (ph !== 'day' || !R.run || !B || B.by) return ''; B.cry = false; B.next = R.T + (R.T >= TM.RADAR ? 4 + Math.random() * 3 : 18 + Math.random() * 14); break; }
       case 'bgrab': { const B = F.baby; if (ph !== 'day' || !R.run || !B) return ''; if (B.by) return 'ほかの人が、だっこしている。'; if (!U.canBaby(me.role)) return '松葉杖で、だっこできない。'; if (U.heldBy(F, pid)) return '手がふさがっている。';
@@ -2717,7 +2850,9 @@ class Host {
     if (R.ph === 'day' && B && p.s !== 'h' && prev && prev !== p && prev.s === 'h' && !this.bots[pid] && (B.by === pid || U.mustStay(F, q => { const P = this.pos[q]; return !!P && !P.off && P.s === 'h'; }, pid))) {
       prev.off = false; this.emit(pid, { t: 'me', p: { s: 'h', x: 26, f: 1 } }); this.emit(pid, { t: 'no', msg: U.MSG_STAY }); return; }
     p.off = false; this.pos[pid] = p;
-    if (R.ph === 'day') { if (p.s === 'h' && me.homeT == null) me.homeT = Math.round(R.T); if (R.T >= TM.RADAR + 2 && me.at1730 == null) me.at1730 = p.s === 'h' ? 'home' : p.s === 'i' ? p.k : '外';
+    if (R.ph === 'day' && p.b) me.body = [Math.max((me.body || [0])[0] || 0, +p.b[0] || 0), Math.max((me.body || [0, 0])[1] || 0, +p.b[1] || 0), (me.body && me.body[2]) || p.b[2] ? 1 : 0];   // 体のようす（参加者の端末が数える）: いちばん深かった水・しびれた回数・流された
+    /* 17:30 にいた場所。外にいた人は、走って入った建物（v3: ワープをやめて、走る）。17:35 になっても外なら「外」 */
+    if (R.ph === 'day') { if (p.s === 'h' && me.homeT == null) me.homeT = Math.round(R.T); if (R.T >= TM.RADAR + 0.3 && me.at1730 == null && (p.s !== 't' || R.T >= TM.RADAR + 5)) me.at1730 = p.s === 'h' ? 'home' : p.s === 'i' ? p.k : '外';
       if (B && B.by === pid && p.s === 'h' && !(p.q >= 0)) {   // だっこしている人が、階段の途中ではない
         if (p.f === 2) { if (B.upT == null) { B.upT = R.T; B.how = pid; }   // けっかに出す時刻は、2階に着いた時（おろした時ではない）
           if (B.road) { B.f = 2; B.x = p.x; B.by = null; this.push(F); } }   // 17:50 に上げた赤ちゃんは、2階に着いたらおろす
@@ -2734,22 +2869,39 @@ class Host {
     if (ph === 'ready') this.resetDay();
     R.ph = ph; R.seq++; R.run = false; this.pushAll();
   }
-  resetDay() { const R = this.R; R.T = U.T_START; R.run = false; R.day = (R.day || 0) + 1; this.claims = {}; this.pos = {};
-    this.fams().forEach(F => { if (F.init) F.items = JSON.parse(F.init); this.babyInit(F); F.breaker = false; F.brkT = null; F.first = null; F.m.forEach(p => { const x = F.p[p]; x.homeT = null; x.at1730 = null; x.fun = 0; }); }); }
-  startDay(T0) { const R = this.R; if (R.ph !== 'ready') this.setPhase('ready'); R.T = T0 == null ? U.T_START : Math.max(U.T_START, T0); this.fams().forEach(F => { if (F.baby) F.baby.next = R.T + 8 + Math.random() * 12; }); R.ph = 'day'; R.run = true; R.seq++; this.pushAll(); }
+  resetDay() { const R = this.R; R.T = U.T_START; R.run = false; R.day = (R.day || 0) + 1; R.hold = null; R.beat = 0; R.rb = {}; this.claims = {}; this.pos = {};
+    this.fams().forEach(F => { if (F.init) F.items = JSON.parse(F.init); this.babyInit(F); F.breaker = false; F.brkT = null; F.first = null; F.ping = null; F.say = null; F.m.forEach(p => { const x = F.p[p]; x.homeT = null; x.at1730 = null; x.fun = 0; x.body = null; x.rbrk = null; }); }); }
+  startDay(T0) { const R = this.R; if (R.ph !== 'ready') this.setPhase('ready'); R.T = T0 == null ? U.T_START : Math.max(U.T_START, T0); R.hold = null; R.beat = U.BEATS.filter(b => b <= R.T).pop() || 0; this.fams().forEach(F => { if (F.baby) F.baby.next = R.T + 8 + Math.random() * 12; }); R.ph = 'day'; R.run = true; R.seq++; this.pushAll(); }
   pause(v) { const R = this.R; if (R.ph !== 'day') return; R.run = !v; this.pushAll(); }
+  /* 一呼吸を終える（先生の「つづける」・時間切れ・1人用の「つづける」）。stay＝先生が止めたままにする */
+  unhold() { const R = this.R; if (!R.hold) return; R.hold = null; this.pushAll(); }
+  holdStay(v) { const R = this.R; if (!R.hold) return; R.hold.stay = !!v; this.pushAll(); }
   again() { const R = this.R; R.round++; this.resetDay(); R.ph = 'ready'; R.seq++; this.pushAll(); }
-  endDay() { const R = this.R; R.T = TM.END; R.run = false;
-    this.fams().forEach(F => { for (const id in F.items) { const it = F.items[id]; if (it.by && !it.lift) it.by = null; } const B = F.baby; if (B) { if (B.by || B.f === 1) { B.by = null; B.f = 2; if (B.upT == null) { B.upT = TM.ROAD; B.auto = true; } } B.cry = false; } F.res[R.round - 1] = U.result(F); });
+  endDay() { const R = this.R; R.T = TM.END; R.run = false; R.hold = null;
+    this.fams().forEach(F => { for (const id in F.items) { const it = F.items[id]; if (it.by && !it.lift) it.by = null; } const B = F.baby; if (B) { if (B.by || B.f === 1) { B.by = null; B.f = 2; if (B.upT == null) { B.upT = TM.ROAD; B.auto = true; } } B.cry = false; } F.res[R.round - 1] = U.result(F, this.pos); });
     R.ph = 'result'; R.seq++; this.pushAll(); }
   /* dt＝実秒 */
   tick(dt) {
     const R = this.R;
-    if (R.ph === 'day' && R.run) { R.T += dt * R.sp / U.secPerMin(R.T); if (R.T >= TM.END) { this.endDay(); return; } this.babyTick(); }
+    if (R.ph === 'day' && R.run) {
+      if (R.hold) { if (!R.hold.stay) { R.hold.left -= dt; if (R.hold.left <= 0) this.unhold(); } }   // 一呼吸のあいだは、時計も人も止まる
+      else { const T1 = R.T + dt * R.sp / U.secPerMin(R.T), b = U.BEATS.find(x => x > (R.beat || 0) && T1 >= x);   // まだすんでいない変わり目を、こえたか
+        if (b != null) { R.beat = b; this.acc = 1; }   // 時刻の変わり目をこえたことを、すぐ参加者へ知らせる
+        if (b != null && this.holdSec > 0 && R.T <= b) { R.T = b; R.hold = { T: b, left: this.holdSec, stay: false }; this.pushAll(); }
+        else { R.T = T1; if (R.T >= TM.END) { this.endDay(); return; } this.babyTick(); this.petTick(dt * R.sp); } } }
+    else if (R.ph === 'setup' || R.ph === 'ready') this.petTick(dt);
     for (const k in this.bots) this.bots[k].tick(dt * (R.ph === 'day' ? R.sp : 1));
-    this.acc += dt; if (this.acc >= 1) { this.acc = 0; const m = { t: 'ck', T: R.T, run: R.run, ph: R.ph, seq: R.seq, sp: R.sp, day: R.day || 0 }; for (const F of this.fams()) for (const p of F.m) if (!this.bots[p]) this.emit(p, m); }
+    this.acc += dt; if (this.acc >= 1) { this.acc = 0; const m = { t: 'ck', T: R.T, run: R.run, ph: R.ph, seq: R.seq, sp: R.sp, day: R.day || 0, hold: R.hold ? [R.hold.T, R.hold.left, R.hold.stay ? 1 : 0] : 0, beat: R.beat || 0 }; for (const F of this.fams()) for (const p of F.m) if (!this.bots[p]) this.emit(p, m); }
     this.ppAcc += dt; if (this.ppAcc >= 0.11) { this.ppAcc = 0; this.sendPos(); }
   }
+  /* 犬と猫: 家の中を歩く。17:50 に1階にいた猫は、冷蔵庫の上へ逃げる。18:00 に1階にいた犬は、水の中を泳いで階段を上がる（紙の v2.3 の「ぬれたらどうなるか」の文のとおり） */
+  petTick(dt) { const R = this.R, day = R.ph === 'day';
+    for (const F of this.fams()) for (const id in F.items) { const it = F.items[id], p = it.pet; if (!p || it.by) continue; const cat = TILE[id].icon === 'cat';
+      if (day && R.T >= TM.ROAD && p.f === 1 && !p.esc) { p.esc = 1; if (cat) p.tx = (G.FRIDGE_COL + 0.5) * CW; this.push(F); }
+      if (cat && p.esc && p.f === 1) { if (Math.abs(p.x - (G.FRIDGE_COL + 0.5) * CW) < 5) { p.x = (G.FRIDGE_COL + 0.5) * CW; p.h = 170; p.a = 0; p.tx = null; continue; } p.tx = (G.FRIDGE_COL + 0.5) * CW; }
+      if (!cat && day && R.T >= TM.FLOOR && p.f === 1) { p.tx = HG.STAIR1; if (Math.abs(p.x - HG.STAIR1) < 6) { p.f = 2; p.x = HG.STAIR2 + 40; p.swam = true; p.tx = null; p.wait = 3; p.a = 0; this.push(F); continue; } }
+      if (p.tx == null) { p.a = 0; p.wait -= dt; if (p.wait <= 0) { const lo = p.f === 1 ? 70 : 150; p.tx = lo + Math.random() * (HG.W - 40 - lo); } }
+      else { const d = p.tx - p.x, s = (cat ? 70 : 95) * (p.esc && p.f === 1 ? 2.4 : 1) * dt; if (Math.abs(d) <= s) { p.x = p.tx; p.tx = null; p.wait = 2 + Math.random() * 6; p.a = 0; } else { p.x += Math.sign(d) * s; p.d = Math.sign(d); p.a = 1; } } } }
   /* 赤ちゃん: 泣き出す。17:50 に1階にいたら、家にいる人がだっこして上がる（持っていたものは置く） */
   babyTick() { const R = this.R;
     for (const F of this.fams()) { const B = F.baby; if (!B) continue; let ch = false;
@@ -2766,12 +2918,13 @@ class Host {
     for (const pid in this.pos) { const p = this.pos[pid]; if (p.off) continue; const F = this.famOf(pid); if (!F) continue; const q = p.q == null ? -1 : +(+p.q).toFixed(2);
       if (p.s === 't') town.push([pid, +p.x.toFixed(2), +p.y.toFixed(2), p.d, p.a]);
       else if (p.s === 'h') (house[F.no] = house[F.no] || []).push([pid, Math.round(p.x), p.f, p.d, p.a, q]);
-      else (room[p.k] = room[p.k] || []).push([pid, Math.round(p.x || 0), p.f || 1, p.d, p.a, q]); }
+      else (room[p.k] = room[p.k] || []).push([pid, Math.round(p.x || 0), p.f || 1, p.d, p.a, q, Math.round(p.u || 0), p.w ? 1 : 0]); }   // u＝のぼっている高さ、w＝ういている
     for (const F of this.fams()) { const w = {}; for (const q of F.m) { const p = this.pos[q]; if (p && !p.off) w[q] = p.s === 'i' ? p.k : p.s; }
+      const pe = []; for (const id in F.items) { const p = F.items[id].pet; if (p && !F.items[id].by) pe.push([id, Math.round(p.x), p.f, p.d, p.a, p.h || 0]); }   // 犬と猫の位置
       for (const pid of F.m) { if (this.bots[pid]) continue; const me = this.pos[pid]; if (!me) continue;
-        if (me.s === 't') this.emit(pid, { t: 'pp', s: 't', a: town, w });
-        else if (me.s === 'i') this.emit(pid, { t: 'pp', s: 'i', k: me.k, a: room[me.k] || [], h: house[F.no] || [], w });
-        else this.emit(pid, { t: 'pp', s: 'h', a: house[F.no] || [], w }); } }
+        if (me.s === 't') this.emit(pid, { t: 'pp', s: 't', a: town, h: house[F.no] || [], pe, w });   // 町にいても、スマホの「家族」で家が見える
+        else if (me.s === 'i') this.emit(pid, { t: 'pp', s: 'i', k: me.k, a: room[me.k] || [], h: house[F.no] || [], pe, w });
+        else this.emit(pid, { t: 'pp', s: 'h', a: house[F.no] || [], pe, w }); } }
   }
   addBot(no, plan) { const pid = 'bot' + (Object.keys(this.bots).length + 1) + Math.random().toString(36).slice(2, 5); const b = new Bot(this, pid, String(no), plan || {}); this.bots[pid] = b;
     const e = this.join(pid, no, ''); if (e) { delete this.bots[pid]; return null; } return b; }
@@ -2791,11 +2944,11 @@ class Bot {
     const R = this.h.R, F = this.F; if (!F || !F.p[this.pid]) return; this.wait -= dt;
     if (R.ph === 'role' || R.ph === 'lobby') { if (R.ph === 'role' && this.me.role == null && this.wait <= 0 && !this.plan.lazy) { const free = U.PLAYABLE.filter(h => !F.m.some(q => F.p[q].role === h)); this.h.act(this.pid, { t: 'role', h: free.includes(this.plan.role) ? this.plan.role : free[0] }); } return; }
     if (R.ph === 'setup') { if (!this.me.ok && this.wait <= 0 && !(this.plan.lazy && F.m.some(q => !this.h.bots[q] && !F.p[q].ok))) this.h.act(this.pid, { t: 'auto' }); this.h.setPos(this.pid, { s: 'h', x: 200 + (this.n % 5) * 110, f: 1, d: 1, a: 0, q: -1 }); return; }
-    if (R.ph === 'ready' || R.ph === 'day') { if (this.key !== R.day) { this.key = R.day; this.init(); } if (R.ph === 'day' && R.run) this.day(dt); }
+    if (R.ph === 'ready' || R.ph === 'day') { if (this.key !== R.day) { this.key = R.day; this.init(); } if (R.ph === 'day' && R.run && !R.hold) this.day(dt); }
   }
   inRoom(k) { const g = U.roomGeom(k); return { s: 'i', k, x: 70 + ((this.n * 37) % Math.max(60, g.W - 200)), f: 1, d: 1, a: 0, q: -1 }; }
   init() {
-    const role = this.me.role, at = U.startPlace(role); this.skip = {}; this.busy = 0; this.dest = null; this.route = null; this.waitTwo = 0; this.funAcc = 0; this.evDone = false; this.goal = null; this.train = null;
+    const role = this.me.role, at = U.startPlace(role); this.skip = {}; this.busy = 0; this.dest = null; this.route = null; this.waitTwo = 0; this.funAcc = 0; this.evDone = false; this.goal = null; this.train = null; this.dpts = null; this.dkey = null;
     this.carryT = this.plan.carry == null ? TM.LV4 : this.plan.carry; this.leaveT = this.plan.leave == null ? Infinity : this.plan.leave;
     this.p = at === 'home' ? { s: 'h', x: 260 + (this.n % 6) * 90, f: 1, d: 1, a: 0, q: -1 } : this.inRoom(at);
     this.h.setPos(this.pid, this.p);
@@ -2818,7 +2971,11 @@ class Bot {
       if (!(P.s === 'i' && P.k === ev[1]) && !stay) this.goto(ev[1]); }
     P = this.p;
     if (P.s === 't') {
-      if (T >= TM.RADAR) { const k = U.shelterFor(P.x, P.y); this.p = P = k === 'home' ? { s: 'h', x: 30, f: 1, d: 1, a: 0, q: -1 } : this.inRoom(k); this.route = null; }
+      if (T >= TM.RADAR) {   // 近くの建物へ走る（v3: ワープをやめた）。実1秒に4.2目もり
+        if (!this.dpts) { this.dkey = U.shelterFor(P.x, P.y); this.dpts = U.dashRoute(P.x, P.y, this.dkey); this.route = null; }
+        let left = 4.2 * dt; P.a = 1;
+        while (left > 0 && this.dpts.length) { const n = this.dpts[0], dx = n[0] - P.x, dy = n[1] - P.y, l = Math.hypot(dx, dy); if (l <= left) { P.x = n[0]; P.y = n[1]; this.dpts.shift(); left -= l; } else { P.x += dx / l * left; P.y += dy / l * left; if (Math.abs(dx) > 0.01) P.d = dx > 0 ? 1 : -1; left = 0; } }
+        if (!this.dpts.length) { const k = this.dkey; this.dpts = null; this.p = P = k === 'home' ? { s: 'h', x: 30, f: 1, d: 1, a: 0, q: -1 } : this.inRoom(k); } }
       else if (this.route && this.route.length) { const n = NODES[this.route[0]], dx = n[0] - P.x, dy = n[1] - P.y, l = Math.hypot(dx, dy), v = tr.walk * dt / U.secPerMin(T);
         if (l <= v) { P.x = n[0]; P.y = n[1]; this.route.shift(); } else { P.x += dx / l * v; P.y += dy / l * v; if (Math.abs(dx) > 0.01) P.d = dx > 0 ? 1 : -1; } P.a = 1; }
       else { this.p = P = this.goal === 'home' ? { s: 'h', x: 30, f: 1, d: 1, a: 0, q: -1 } : this.inRoom(this.goal); }
@@ -2836,8 +2993,10 @@ class Bot {
   }
   room(dt, T) {
     const P = this.p, g = U.roomGeom(P.k), me = this.me;
-    if (T >= TM.RADAR) { const to = U.moveFrom(P.k); if (to) { this.p = this.inRoom(to); this.busy = 0; return; } }
+    if (T >= TM.RADAR) { const to = U.moveFrom(P.k); if (to) { const n = U.places[P.k].node; this.p = { s: 't', x: n[0], y: n[1], d: 1, a: 1 }; this.dkey = to; this.dpts = U.dashRoute(n[0], n[1], to); this.busy = 0; return; } }   // 河原と平屋にいた人は、外へ出て、となりの建物へ走る
     if (this.busy > 0) { this.stair(dt, g); return; }
+    /* 分電盤: 店で働いている人（はるの＝スーパー）と、plan.rbrk の人は、レベル4 で落としてから上がる */
+    if (U.RBRK[P.k] != null && this.h.R.rb[P.k] == null && T >= TM.LV4 && T < TM.ROAD && P.f === 1 && (this.plan.rbrk || (me.role === 3 && P.k === 'super'))) { if (this.walkTo(dt, U.RBRK[P.k], HG.WALK)) this.h.act(this.pid, { t: 'rbrk' }); return; }
     if (U.ACT[P.k] && T < TM.RADAR) { this.funAcc += dt; if (this.funAcc > 7) { this.funAcc = 0; this.h.act(this.pid, { t: 'fun', n: 1 }); } }
     if (T >= TM.ROAD && U.floods(P.k) && g.fl >= 2 && P.f === 1) { this.climb(dt, 2, g, HG.WALK * U.trait(me.role).walk, U.stairTime(me.role)); return; }
     P.a = 0;
@@ -2848,7 +3007,9 @@ class Bot {
     const F = this.F, me = this.me; let best = null, bs = -1e9;
     for (const id in F.items) { const it = F.items[id]; if (it.by && it.by !== this.pid && !it.lift && !it.by2 && !U.cantCarry(me.role, TILE[id]) && this.claim(id + '#2')) return id; }
     const mates = F.m.filter(p => p !== this.pid && this.atHome(p) && !U.cantCarry(F.p[p].role, TILE.M1)).length;
-    for (const id in F.items) { const it = F.items[id], tl = TILE[id]; if (it.by || !it.at || this.skip[id] || !it.at.every(c => U.cellWet(CELL[c])) || U.cantCarry(me.role, tl)) continue;
+    for (const id in F.items) { const it = F.items[id], tl = TILE[id];
+      if (it.pet) { const c = this.h.claims[this.no + ':' + id]; if (!it.by && it.pet.f === 1 && !this.skip[id] && !U.cantCarry(me.role, tl) && !(c && c.pid !== this.pid && this.h.R.T - c.T < 25) && 95 > bs) { bs = 95; best = id; } continue; }   // 犬と猫（1階にいたら、だいて上がる）
+      if (it.by || !it.at || this.skip[id] || !it.at.every(c => U.cellWet(CELL[c])) || U.cantCarry(me.role, tl)) continue;
       const two = U.isTwo(tl); if (two && !mates) continue; const c = this.h.claims[this.no + ':' + id]; if (c && c.pid !== this.pid && this.h.R.T - c.T < 25) continue;
       const s = tl.star * 100 + tl.tri * 60 + tl.price * 10 - (two ? 25 : 0) - tl.kg * 0.2; if (s > bs) { bs = s; best = id; } }
     if (best) this.claim(best); return best;
@@ -2869,6 +3030,7 @@ class Bot {
     if (mine) { const it = mine.it;
       if (!it.lift) { this.waitTwo += dt; P.a = 0; if (this.waitTwo > 12 || T >= TM.ROAD) { this.h.act(this.pid, { t: 'rel' }); this.skip[mine.id] = 1; this.waitTwo = 0; } return; }
       this.waitTwo = 0;
+      if (it.pet) { if (P.f === 1) { climb(2); return; } if (walk(260 + (this.n % 5) * 100)) this.h.act(this.pid, { t: 'rel' }); return; }   // 犬と猫は、2階でおろす
       if (!this.dest || (T >= TM.ROAD && CELL[this.dest].floor === 1) || !U.footprint(tl, this.dest, U.occ(F, mine.id), () => true)) this.dest = this.pickDest(mine.id);
       if (!this.dest) { this.h.act(this.pid, { t: 'rel' }); this.skip[mine.id] = 1; P.a = 0; return; }
       const c = CELL[this.dest]; if (c.floor !== P.f) { climb(c.floor); return; }
@@ -2885,7 +3047,7 @@ class Bot {
     const tg = this.target();
     if (P.f === 2) { if (tg) climb(1); else rest(); return; }
     if (!tg) { if (!F.breaker) { if (walk(HG.BRK)) this.h.act(this.pid, { t: 'brk' }); return; } climb(2); return; }
-    const x = U.itemX(F, tg); if (x == null) return;
+    const x = F.items[tg].pet ? F.items[tg].pet.x : U.itemX(F, tg); if (x == null) return;
     if (walk(x)) { if (this.h.act(this.pid, { t: 'grab', id: tg })) this.skip[tg] = 1; else this.dest = null; }
   }
 }
@@ -3051,6 +3213,20 @@ Art.baby = function (g, x, y, o) {
   else { ln(g, [-20, by - 6, -17, by - 5], INK, 1.4); ln(g, [-13, by - 5, -10, by - 6], INK, 1.4); ln(g, [-17, by - 1, -13, by - 1], '#b0705a', 1.4); }
   g.restore();
 };
+/* 犬と猫（自分で歩く）。足もとが (x,y)。o: dir 向き・moving 歩いている・t・hi */
+Art.pet = function (g, icon, x, y, o) {
+  o = o || {}; const f = IT[icon]; if (!f) return; const t = o.t || 0, hop = o.moving ? Math.abs(Math.sin(t * 11)) * 3 : 0;
+  g.save(); g.translate(x, y); el(g, 0, 0, 20, 4, 'rgba(0,0,0,.13)'); g.translate(0, -hop); g.scale((o.dir < 0 ? -1 : 1) * (o.sc || 1), o.sc || 1);
+  if (o.hi) { g.shadowColor = '#ffcf33'; g.shadowBlur = 16; } f(g, o.moving ? t * 2.2 : t); g.restore();
+};
+/* 水にうくもの。水面のまん中が (x,y)。kind: wood（板）／box（クーラーボックス）。held＝だれかが つかまっている */
+Art.debris = function (g, kind, x, y, t, held) {
+  g.save(); g.translate(x, y); g.rotate(Math.sin((t || 0) * 1.7 + x) * 0.05);
+  if (kind === 'box') { rr(g, -30, -22, 60, 30, 5, '#3f7fb5', INK, 2); rr(g, -32, -28, 64, 9, 3, '#f4f4f0', INK, 1.5); ln(g, [-12, -32, 12, -32], '#8d96a0', 4); }
+  else { rr(g, -62, -8, 124, 13, 3, '#b98a5a', INK, 2); ln(g, [-50, -2, 46, -2], '#8a6e4b', 1.5); ln(g, [-20, -6, 30, -6], '#c9a878', 1.5); }
+  if (held) { g.shadowColor = '#ffcf33'; g.shadowBlur = 12; ci(g, 0, -6, 3, '#ffcf33'); }
+  g.restore();
+};
 /* ★▲● の印 */
 Art.marks = tl => (tl.star ? '★' : '') + (tl.tri ? '▲' : '') + '●'.repeat(Math.min(5, tl.price || 0));
 
@@ -3163,13 +3339,20 @@ Scene.drawHouse = function (g, v) {
   if (v.hi && v.hi.door) rr(g, X - 18, HV.F1Y - 210, 22, 214, 4, null, '#ffcf33', 3);
   if (v.hi && v.hi.all) for (const id of v.hi.all) { const c = U.CELL[id], p = Scene.cellPos(c); rr(g, p.x - 26, p.y - 46, 52, 46, 6, 'rgba(255,255,255,.28)', 'rgba(224,168,0,.55)', 1.5); }
   if (v.hi && v.hi.cells) for (const id of v.hi.cells) { const c = U.CELL[id], p = Scene.cellPos(c); rr(g, p.x - 27, p.y - 50, 54, 50, 6, 'rgba(255,207,51,.22)', '#e0a800', 2); }
-  const people = v.people || [], held = {};
+  const people = v.people || [], held = {}, pg = v.ping && F && F.items[v.ping.id] ? v.ping : null; let pgAt = null;
   if (F) {
-    const ids = Object.keys(F.items).sort((a, b) => (U.TILE[a].w * U.TILE[a].h < U.TILE[b].w * U.TILE[b].h ? 1 : -1));
+    const ids = Object.keys(F.items).sort((a, b) => (U.TILE[a].w * U.TILE[a].h < U.TILE[b].w * U.TILE[b].h ? 1 : -1)), occ = U.occ(F), wetDone = {};
     for (const id of ids) { const it = F.items[id], tl = U.TILE[id]; if (it.lift) { held[it.by] = id; continue; } if (!it.at) continue;
-      const c = U.CELL[it.at[0]], p = Scene.cellPos(c, tl); Art.item(g, tl.icon, p.x, p.y, { t, hi: v.hi && v.hi.item === id });
-      if (it.by) pill(g, 'もう1人', p.x, p.y - Art.itemSize(tl.icon)[1] - 12, 13, '#d9483b', '#fff');
-      if (v.wet && U.cellWet(c)) pill(g, 'ぬれた', p.x, p.y - Art.itemSize(tl.icon)[1] - 8, 12, 'rgba(53,89,122,.9)', '#fff'); }
+      const p = Scene.itemPos(F, id, occ), c = p.c, top = Art.itemSize(tl.icon)[1] * p.sc; Art.item(g, tl.icon, p.x, p.y, { t, hi: v.hi && v.hi.item === id, sc: p.sc, shadow: p.sc === 1 });
+      if (pg && pg.id === id) pgAt = [p.x, p.y - top];
+      if (it.by) pill(g, 'もう1人', p.x, p.y - top - 12, 13, '#d9483b', '#fff');
+      if (v.wet && U.cellWet(c) && !wetDone[c.id]) { wetDone[c.id] = 1; const q = Scene.cellPos(c, tl); pill(g, 'ぬれた', q.x, q.y - Art.itemSize(tl.icon)[1] - 8, 12, 'rgba(53,89,122,.9)', '#fff'); } }
+    /* 犬と猫（自分で歩く）。v.pets＝{ id: {x,f,d,a,h} }（参加者機がなめらかに動かした位置）。無ければ、家族のようす（F）の位置 */
+    for (const id of ids) { const it = F.items[id], q = it.pet; if (!q || it.lift) continue; const s = (v.pets && v.pets[id]) || q, px = X + s.x, py = fy(s.f) - (s.h || 0), hi = v.hi && v.hi.pet === id;
+      Art.pet(g, U.TILE[id].icon, px, py, { dir: s.d, moving: s.a > 0, t, hi });
+      if (pg && pg.id === id) pgAt = [px, py - 44];
+      if (hi) Scene.tag(g, U.TILE[id].name, px, py - 52);
+      if (v.wet && !(q.f === 2 && !q.swam)) pill(g, q.h ? '冷蔵庫の上' : 'ぬれた', px, py - 50, 12, 'rgba(53,89,122,.9)', '#fff'); }
   }
   if (B && !B.by) { const bx = X + B.x, by = fy(B.f); Art.baby(g, bx, by, { cry: B.cry, t, hi: v.hi && v.hi.baby });
     if (B.cry) { const k = 1 + Math.sin(t * 9) * 0.06; g.save(); g.translate(bx + 6, by - 74); g.scale(k, k); rr(g, -44, -17, 88, 30, 15, '#fff', '#d9483b', 2.5); g.fillStyle = '#d9483b'; g.font = font(17, true); g.textAlign = 'center'; g.fillText('おぎゃあ', 0, 5); g.restore(); } }
@@ -3183,29 +3366,34 @@ Scene.drawHouse = function (g, v) {
     else if (tl) { const sz = Art.itemSize(tl.icon); if (two) Art.item(g, tl.icon, px - (p.d || 1) * 50, py - 58, { t, shadow: false }); else Art.item(g, tl.icon, hand[0] + (p.d || 1) * sz[0] * 0.28, hand[1] + 14, { t, shadow: false }); }
     nameTag(g, p.nick || G.hito[p.role].name, px, py - Art.LOOK[p.role].h - 15, p.me);
   }
+  /* 家族が指さしたもの（スマホの「家族」から）。v.ping＝{ id, name 送った人, age 秒 } */
+  if (pg && pgAt && pg.age < 8) { const k = 1 + Math.sin(t * 8) * 0.12; ci(g, pgAt[0], pgAt[1] + 14, 30 * k, null, '#d9483b', 4); pill(g, (pg.name || '') + '「これを上へ」', pgAt[0], pgAt[1] - 22, 15, '#d9483b', '#fff'); }
   const wg = v.water != null ? v.water : U.waterGround(T);
   if (wg > 0) water(g, HV.GY - wg, t, 0, 1280, 720, 0.5 + Math.min(0.2, wg / 400));
   if (wg > G.FLOOR_H) { g.font = font(15, true); g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText('床から ' + Math.round(wg - G.FLOOR_H) + 'cm', X + 70, HV.GY - wg - 8); }
   Scene.dark(g, T, 1280, 720);
 };
+/* 置いてあるものの、絵の位置と大きさ。1つの置き場に いくつも入っていたら、小さくして ならべる（2つ＝横に、3つ・4つ＝2段） */
+const PILE = { 2: [[-15, 0], [15, 0]], 3: [[-14, 0], [14, 0], [0, -24]], 4: [[-14, 0], [14, 0], [-14, -24], [14, -24]] };
+Scene.itemPos = function (F, id, occ) {
+  const it = F.items[id], tl = U.TILE[id]; if (!it || !it.at) return null; const c = U.CELL[it.at[0]], p = Scene.cellPos(c, tl), e = (occ || U.occ(F))[c.id];
+  if (tl.w > 1 || !e || e.ids.length < 2) return { x: p.x, y: p.y, sc: 1, c };
+  const n = Math.min(4, e.ids.length), s = PILE[n][Math.min(n - 1, Math.max(0, e.ids.indexOf(id)))]; return { x: p.x + s[0], y: p.y + s[1], sc: n === 2 ? 0.66 : 0.56, c };
+};
+/* 水の上の火花（電気がもれている所）。(x,y)＝水面、w＝はば */
+Scene.sparks = function (g, x, y, t, w) {
+  for (let i = 0; i < 3; i++) { const ph = t * 9 + i * 2.1, on = Math.sin(ph * 1.7 + i) > -0.2; if (!on) continue; const sx = x + Math.sin(ph * 0.63 + i * 4) * w, pts = [sx, y - 2];
+    for (let j = 1; j <= 5; j++) pts.push(sx + (j % 2 ? 10 : -10) + Math.sin(ph + j) * 4, y - 2 - j * 9); ln(g, pts, '#fff7a8', 5); ln(g, pts, '#f5c400', 2.4); ci(g, sx, y - 1, 6 + Math.sin(ph * 3) * 3, 'rgba(255,240,140,.85)'); }
+};
 
 /* ═════ 建物の中（家と同じ見方。大きさは建物ごと） ═════ */
-const RM = { MX: 170, FH: 280, RH: 240, TOP: 100, GND: 40, F0: 14 };   // 外の余白・1階ぶん・部屋の高さ・屋根の上・地面・1階の床の高さ
+const RM = { MX: 170, FH: 280, RH: 240, TOP: 100, GND: 40, F0: U.ROOM_F0 };   // 外の余白・1階ぶん・部屋の高さ・屋根の上・地面・1階の床の高さ
 Scene.RM = RM;
 Scene.roomSize = k => { const r = U.ROOMS[k]; return { w: r.cols * 60 + RM.MX * 2, h: r.fl * RM.FH + RM.TOP + RM.GND }; };
 Scene.roomFY = (k, f) => Scene.roomSize(k).h - RM.GND - RM.F0 - (f - 1) * RM.FH;
-const RP = {   // かべの色と、置いてあるもの [階, 列, 種類]
-  school: { wall: '#f6f0dc', props: [[1, 1, 'geta'], [1, 3.2, 'geta'], [1, 6, 'board'], [1, 10.2, 'plant'], [2, 2, 'board'], [2, 1.5, 'desk'], [2, 3.5, 'desk'], [2, 5.5, 'desk'], [2, 7.5, 'desk'], [2, 9.5, 'desk'], [3, 2, 'board'], [3, 1.5, 'desk'], [3, 3.5, 'desk'], [3, 5.5, 'desk'], [3, 7.5, 'desk'], [3, 9.5, 'desk']], exitR: 'グラウンド' },
-  hospital: { wall: '#f1f7f7', props: [[1, 1.5, 'counter'], [1, 5, 'chairs'], [1, 7.6, 'chairs'], [1, 10, 'plant'], [2, 1.5, 'bed'], [2, 5, 'bed'], [2, 8.2, 'bed'], [3, 1.5, 'bed'], [3, 5, 'bed'], [3, 8.2, 'bed'], [4, 1.5, 'bed'], [4, 5, 'bed'], [4, 8.2, 'bed']] },
-  juku: { wall: '#eef1f7', props: [[1, 1.5, 'counter'], [1, 5, 'chairs'], [2, 1, 'board'], [2, 2, 'desk'], [2, 3.6, 'desk'], [2, 5.2, 'desk']] },
-  hall: { wall: '#f3ebdf', props: [[1, 1, 'plant'], [1, 2.5, 'seats'], [1, 5.5, 'seats'], [1, 8.5, 'seats'], [1, 11.4, 'plant'], [2, 2, 'bench'], [2, 5, 'pcdesk'], [2, 8, 'bench'], [2, 11, 'vending']] },
-  gs: { wall: '#f1f1ee', props: [[1, 1.5, 'counter'], [1, 5, 'vending'], [1, 7, 'tire']] },
-  game: { wall: '#efe6f6', props: [[1, 1.5, 'arcade'], [1, 3, 'arcade'], [1, 4.5, 'arcade'], [1, 6, 'arcade'], [1, 7.4, 'vending'], [2, 1.5, 'arcade'], [2, 3, 'arcade'], [2, 5, 'bench'], [2, 7.4, 'vending']] },
-  super: { wall: '#f0f5ea', props: [[1, 1.5, 'regi'], [1, 4.5, 'shelf'], [1, 6.6, 'shelf'], [1, 8.7, 'shelf'], [1, 10.8, 'shelf'], [2, 1.5, 'shelf'], [2, 3.6, 'shelf'], [2, 6, 'bench'], [2, 8.5, 'vending'], [2, 10, 'plant']] },
-  friend: { wall: '#f8f0dd', props: [[1, 1.2, 'sofa'], [1, 4.2, 'tv'], [1, 6.8, 'plant'], [2, 1.5, 'bed'], [2, 5, 'pcdesk']] },
-  station: { wall: '#eceff2', props: [[1, 2, 'gate'], [1, 3, 'gate'], [1, 4, 'gate'], [1, 6, 'vending'], [1, 8, 'bench'], [1, 11, 'bench'], [1, 13.5, 'plant'], [2, 1.5, 'shelf'], [2, 3.6, 'shelf'], [2, 6.5, 'bench'], [2, 9.5, 'vending'], [2, 12, 'bench']] },
-  conveni: { wall: '#f7f7f2', props: [[1, 1.5, 'regi'], [1, 4.2, 'shelf'], [1, 6.3, 'shelf'], [1, 8.4, 'vending']] },
-  kaisha: { wall: '#eef1f5', props: [[1, 2, 'pcdesk'], [1, 5.5, 'pcdesk'], [1, 9, 'pcdesk'], [1, 12, 'copier'], [1, 13.6, 'plant']] },
+const RP = {   // かべの色。置いてあるものは core.js の U.PROPS（きまりにも使う）
+  school: { wall: '#f6f0dc', exitR: 'グラウンド' }, hospital: { wall: '#f1f7f7' }, juku: { wall: '#eef1f7' }, hall: { wall: '#f3ebdf' }, gs: { wall: '#f1f1ee' }, game: { wall: '#efe6f6' },
+  super: { wall: '#f0f5ea' }, friend: { wall: '#f8f0dd' }, station: { wall: '#eceff2' }, conveni: { wall: '#f7f7f2' }, kaisha: { wall: '#eef1f5' },
 };
 const PR = {
   shelf(g, x, y) { rr(g, x, y - 150, 104, 150, 3, '#e9e2d0', INK, 1.5); const cols = ['#e86a5a', '#f2c14e', '#5bc0de', '#8fc79b', '#f08a6b', '#8e6bbf']; for (let s = 0; s < 4; s++) { const yy = y - 142 + s * 36; ln(g, [x + 2, yy + 30, x + 102, yy + 30], '#b9a57e', 3, 'butt'); for (let i = 0; i < 6; i++) rr(g, x + 7 + i * 16, yy + 30 - (14 + (i * 5 + s * 3) % 12), 12, 14 + (i * 5 + s * 3) % 12, 2, cols[(i + s) % 6]); } },
@@ -3259,7 +3447,7 @@ function buildRoom(k) {
   rr(g, X - 26, top - 30, W + 52, 22, 4, '#8f8a80', INK, 2);
   if (g0.S1 != null) for (let f = 1; f < r.fl; f++) { g.fillStyle = '#8a8377'; g.fillRect(X + g0.S2 + 10, FY(f + 1), g0.S1 - g0.S2 + 16, RM.FH - RM.RH); stairsArt(g, X + g0.S1 + 40, X + g0.S2 - 22, FY(f), FY(f + 1)); keyBadge(g, 'W ↑', X + g0.S1, FY(f) + 25); keyBadge(g, 'S ↓', X + g0.S2, FY(f + 1) + 25); }
   rr(g, X - 16, FY(1) - 206, 16, 206, 2, r.off ? '#aab2ba' : '#7a5236', INK, 2); if (r.off) label(g, 'エレベーター', X + 44, FY(1) - 216, 12, '#8f8370');
-  for (const [f, cc, type] of P.props || []) if (PR[type]) PR[type](g, X + cc * 60, FY(f));
+  for (const [f, cc, type] of U.PROPS[k] || []) if (PR[type]) PR[type](g, X + cc * 60, FY(f));
   if (P.exitR) { rr(g, X + W, FY(1) - 206, 16, 206, 2, '#7a5236', INK, 2); label(g, P.exitR, X + W - 46, FY(1) - 216, 13, '#8f8370'); }
   pill(g, name + (r.off ? '（地図の外）' : ''), X + W / 2, top - 52, 24, 'rgba(255,255,255,.94)', '#3b2f2a');
   return c;
@@ -3272,14 +3460,20 @@ Scene.drawRoom = function (g, k, v) {
   else { g.fillStyle = Scene.sky(T); g.fillRect(0, 0, sz.w, sz.h); if (r.off) { g.fillStyle = 'rgba(90,100,115,.5)'; for (let i = 0; i < 12; i++) g.fillRect(X + 30 + i * 84, FY(1) - 160 + (i * 53) % 60, 60, 240); } Scene.rain(g, T, t, sz.w, sz.h); }
   g.drawImage(roomLayers[lk], 0, 0);
   if (v.hi && v.hi.door) rr(g, X - 20, FY(1) - 210, 24, 214, 4, null, '#ffcf33', 3);
+  if (U.RBRK[k] != null) { const bx = X + U.RBRK[k], by = FY(1) - 226, on = !v.brk; rr(g, bx - 22, by, 44, 30, 3, '#e6e8ea', INK, 1.5); rr(g, bx - 6, by + 5 + (on ? 0 : 9), 12, 9, 2, on ? '#4fc36a' : '#8d96a0', INK, 1.2); label(g, '分電盤', bx, by + 44, 12, '#6f6657', 'center', true); if (v.hi && v.hi.brk) rr(g, bx - 26, by - 4, 52, 38, 5, null, '#ffcf33', 3); }
+  if (v.hi && v.hi.prop) { const p = v.hi.prop; rr(g, X + p.x0 - 4, FY(v.hi.f || 1) - p.h - 6, p.x1 - p.x0 + 8, p.h + 6, 6, null, '#ffcf33', 3); }
   if (T < TM.RADAR) for (const s of r.spots || []) { const a = U.ACT[s.act], x = X + s.c * 60, y = FY(s.f) - 176 + Math.sin(t * 3) * 4, on = v.hi && v.hi.spot === s; if (!a) continue; pill(g, a.name, x, y, 17, on ? '#ffcf33' : 'rgba(255,255,255,.95)', '#3b2f2a'); po(g, [x - 8, y + 11, x + 8, y + 11, x, y + 22], on ? '#ffcf33' : 'rgba(255,255,255,.95)'); }
   for (const p of (v.people || []).slice().sort((a, b) => (a.me ? 1 : 0) - (b.me ? 1 : 0))) {
     let px = X + p.x, py = FY(p.f);
     if (p.q != null && p.q >= 0 && g0.S1 != null) { px = X + lerp(g0.S1, g0.S2, p.q); py = lerp(FY(p.f), FY(p.f + 1), p.q); }
-    person(g, p, px, py, t, 0); nameTag(g, p.nick || G.hito[p.role].name, px, py - Art.LOOK[p.role].h - 15, p.me);
+    else if (p.w && p.f === 1) py = Math.min(py, GY - U.roomWater(k, T) + Art.LOOK[p.role].h * 0.72 + Math.sin(t * 2.4 + px) * 3);   // ういている: 肩から上が水の上
+    else if (p.u) py -= p.u;   // 机や棚の上
+    person(g, p, px, py, t, p.w ? 1 : 0); nameTag(g, p.nick || G.hito[p.role].name, px, py - Art.LOOK[p.role].h - 15, p.me);
   }
   const wg = U.roomWater(k, T);
+  for (const d of v.debris || []) Art.debris(g, d.kind, X + d.x, GY - wg + Math.sin(t * 2 + d.x) * 2, t, d.held);   // 水にうくもの
   if (wg > 0 && !r.off) { water(g, GY - wg, t, 0, sz.w, sz.h, 0.5 + Math.min(0.2, wg / 400)); if (wg > RM.F0 && !r.open) { g.font = font(15, true); g.textAlign = 'left'; g.fillStyle = '#fff'; g.fillText('床から ' + Math.round(wg - RM.F0) + 'cm', X + 70, GY - wg - 8); } }
+  if (v.live && wg > 0) { for (const p of U.roomProps(k, 1)) if (p.elec) Scene.sparks(g, X + (p.x0 + p.x1) / 2, GY - wg, t + p.x0, (p.x1 - p.x0) / 2 + 40); pill(g, '水に、電気がもれている', X + r.cols * 30, GY - wg - 34, 16, '#f5d142', '#3b2f2a'); }
   Scene.dark(g, T, sz.w, sz.h);
 };
 
@@ -3404,8 +3598,8 @@ const rainCol = v => { for (let i = 7; i >= 1; i--) if (v >= RAINTH[i]) return R
 const BAND = -32 * Math.PI / 180, MESH_U = 250 / G.WALK_M_PER_MIN;
 /* 町の地図（右上）。17:30 からは、町の大きさで見た雨雲の色を重ねる（紙の 17:30 の絵と同じ: 画面いっぱいが赤と赤むらさき） */
 let miniLayer = null;
-Scene.minimap = function (g, x, y, w, T, dots) {
-  const k = w / MW, h = MH * k, red = T >= TM.RADAR;
+Scene.minimap = function (g, x, y, w, T, dots, plain) {   // plain＝雨雲の色を重ねない（スマホの「地図」）
+  const k = w / MW, h = MH * k, red = !plain && T >= TM.RADAR;
   if (!miniLayer || miniLayer.width !== Math.round(w)) { miniLayer = mkCanvas(Math.round(w), Math.round(h)); const m = miniLayer.getContext('2d'), N = G.nodes;
     m.fillStyle = '#cfe0b4'; m.fillRect(0, 0, w, h); m.fillStyle = '#b79a6a'; m.fillRect(CL[0] * k, 0, (CL[1] - CL[0]) * k, h); m.fillStyle = '#6cafdc'; m.fillRect(RV[0] * k, 0, (RV[1] - RV[0]) * k, h);
     for (const [a, b] of G.edges) ln(m, [N[a][0] * k, N[a][1] * k, N[b][0] * k, N[b][1] * k], '#fff', 2.4);
@@ -3497,10 +3691,12 @@ function resultHtml(F, round) {
   const rows = r.wet.map(id => { const tl = U.TILE[id]; return '<tr><td>' + icon(tl.icon, 44) + '</td><td class="nm">' + esc(tl.name) + '<br>' + marksHtml(tl) + '</td><td>' + esc(tl.wet) + '</td></tr>'; }).join('');
   const who = r.who.filter(w => w.role != null).map(w => roleName(w.role) + '＝' + (w.at === 'home' ? '家' : w.at && U.roomName(w.at) ? U.roomName(w.at) : w.at || '家')).join('　');
   const b = r.baby, baby = !b ? '' : '<p>赤ちゃん　<b>' + (b.alone ? '17:50 に、だっこできる人が家にいなかった' : b.upT == null ? '2階へ' : U.clock(b.upT) + (b.auto ? ' に、あわててだっこして2階へ' : ' に2階へ')) + '</b></p>';
+  const place = w => w.end === 'home' ? '家' : w.end && U.roomName(w.end) ? U.roomName(w.end) + 'の' + (w.f || 1) + '階' : w.end || '';
+  const bodies = r.who.filter(w => w.role != null && U.endNote(w)).map(w => '<p class="acc">' + esc(roleName(w.role)) + '　' + esc(place(w)) + '　' + U.endNote(w) + '。</p>').join('');   // 水の中にいた人（v3）
   return '<div class="nums"><div class="wet"><b>' + r.wet.length + '</b>ぬれた</div><div><b>' + r.dry1.length + '</b>1階の高い所</div><div><b>' + r.up.length + '</b>2階</div></div>'
     + (prev ? '<p class="cmp">ぬれたもの　' + (round - 1) + '回目 ' + prev.wet.length + ' → ' + round + '回目 ' + r.wet.length + '</p>' : '')
     + '<p>運び始め　<b>' + (r.first == null ? 'なし' : U.clock(r.first)) + '</b>　　ブレーカー　<b>' + (r.breaker ? '落とした' : 'そのまま') + '</b></p>'
-    + baby + '<p class="sm">17:30 にいた場所　' + esc(who) + '</p>'
+    + baby + bodies + '<p class="sm">17:30 にいた場所　' + esc(who) + '</p>'
     + (rows ? '<table class="wetT">' + rows + '</table>' : '<p>ぬれたものは無い。</p>')
     + '<p class="sm">どの家でも守れなかったもの　' + esc(FIXED_LINE()) + '</p><p class="sm">' + LEGEND + '</p>';
 }
@@ -3510,6 +3706,7 @@ function slideHtml(k, F, round) {
   if (k === 'honto') return '<h1>本当の大雨では</h1><ol>' + li(U.HONTO) + '</ol>';
   if (k === 'night') { const r = F && F.res[round - 1]; return '<h1>その夜</h1><p class="big">電気は、止まったままだ。</p><p class="big">2階にあるものだけで、朝を待つ。</p>'
     + (r ? '<p class="box">2階にある▲　<b>' + r.tri + '</b>／' + r.triAll + '</p>' : '') + '<p class="acc">▲が2階に無い家は、本当なら、早めに外へ避難する家である。</p><p>ところで――生き物は、どこにいた？</p>'; }
+  if (k === 'day2') return '<h1>次の日</h1><p class="big">電気も水道も、止まったままだ。</p><p class="big">かわいている持ちものだけで、1日をすごしてみよう。</p>';
   if (k === 'furi') return '<h1>ふりかえり</h1><ol>' + li(U.FURI) + '</ol>';
   return '';
 }
@@ -3536,16 +3733,16 @@ document.head.insertAdjacentHTML('beforeend', '<style>' + PANEL_CSS + '</style>'
 const G = U.G, TM = U.TM, TKEY = 'umachi2-host-v1', QS = new URLSearchParams(location.search);
 const STUDENT_URL = '';
 const cv = $('#cv'), g = cv.getContext('2d'), slide = $('#slide'), side = $('#side'), bar = $('#bar');
-let H = null, look = null, t = 0, dirty = true, uiKey = '', sideAcc = 0, saveAcc = 0, news = null, newsAge = 99, newsN = 0;
+let H = null, look = null, t = 0, dirty = true, uiKey = '', sideAcc = 0, saveAcc = 0, newsN = 0, showRadar = false, holdT = -1;   // look＝映すもの（班の番号／'r:建物'）。showRadar＝雨雲レーダーを映すか（v3: 最初は出さない。雨だと先に分かってしまうので）
 const NET = { peer: null, conns: {}, ok: false }, phs = {};
-const DEMO = [[[6, 7, 0, 3], {}], [[1, 2, 4, 8], { carry: TM.RADAR }], [[6, 3, 1, 0], { leave: 255, carry: 255 }], [[7, 8, 2, 4], { leave: 240, carry: 240 }], [[3, 6, 2, 1], { leave: 210, carry: 210 }], [[0, 6, 7, 4], { leave: 185, carry: 185 }]];
+const DEMO = [[[6, 7, 0, 3], { rbrk: true }], [[1, 2, 4, 8], { carry: TM.RADAR }], [[6, 3, 1, 0], { leave: 255, carry: 255 }], [[7, 8, 2, 4], { leave: 240, carry: 240 }], [[3, 6, 2, 1], { leave: 210, carry: 210 }], [[0, 6, 7, 4], { leave: 185, carry: 185 }]];
 
 /* ───── 通信 ───── */
 const num = (v, a, b, d) => { v = +v; return isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
-function cleanPos(p) { const s = p.s === 't' || p.s === 'h' || p.s === 'i' ? p.s : 'h';
-  return s === 't' ? { s, x: num(p.x, 0, G.MAP_W, 1), y: num(p.y, 0, G.MAP_H, 1), d: p.d < 0 ? -1 : 1, a: p.a ? 1 : 0 }
-    : s === 'h' ? { s, x: num(p.x, 0, U.HG.W, 30), f: p.f === 2 ? 2 : 1, d: p.d < 0 ? -1 : 1, a: num(p.a, 0, 2, 0), q: num(p.q, -1, 1, -1) }
-    : { s, k: Object.prototype.hasOwnProperty.call(U.ROOMS, p.k) ? p.k : 'school', x: num(p.x, 0, 2400, 60), f: Math.round(num(p.f, 1, 4, 1)), d: p.d < 0 ? -1 : 1, a: num(p.a, 0, 2, 0), q: num(p.q, -1, 1, -1), tr: p.k === 'densha' && typeof p.tr === 'number' && isFinite(p.tr) ? Math.max(U.T_START, Math.min(U.TM.END + U.TRAIN_MIN, p.tr)) : undefined }; }
+function cleanPos(p) { const s = p.s === 't' || p.s === 'h' || p.s === 'i' ? p.s : 'h', b = Array.isArray(p.b) ? [num(p.b[0], 0, 300, 0), num(p.b[1], 0, 99, 0), p.b[2] ? 1 : 0] : undefined;
+  return s === 't' ? { s, x: num(p.x, 0, G.MAP_W, 1), y: num(p.y, 0, G.MAP_H, 1), d: p.d < 0 ? -1 : 1, a: p.a ? 1 : 0, b }
+    : s === 'h' ? { s, x: num(p.x, 0, U.HG.W, 30), f: p.f === 2 ? 2 : 1, d: p.d < 0 ? -1 : 1, a: num(p.a, 0, 2, 0), q: num(p.q, -1, 1, -1), b }
+    : { s, u: num(p.u, 0, 260, 0), w: p.w ? 1 : 0, b, k: Object.prototype.hasOwnProperty.call(U.ROOMS, p.k) ? p.k : 'school', x: num(p.x, 0, 2400, 60), f: Math.round(num(p.f, 1, 4, 1)), d: p.d < 0 ? -1 : 1, a: num(p.a, 0, 2, 0), q: num(p.q, -1, 1, -1), tr: p.k === 'densha' && typeof p.tr === 'number' && isFinite(p.tr) ? Math.max(U.T_START, Math.min(U.TM.END + U.TRAIN_MIN, p.tr)) : undefined }; }
 function hostStart() {
   try { NET.peer && NET.peer.destroy(); } catch (e) {} NET.ok = false; if (typeof Peer === 'undefined') return;
   const p = new Peer(hostId(H.R.code), peerOptions()); NET.peer = p;
@@ -3566,7 +3763,7 @@ function onData(c, d) {
   if (d.t === 'a') { const e = H.act(pid, d.m); if (e) { try { c.send({ t: 'no', msg: e }); } catch (_) {} } }
 }
 function newHost(load) {
-  H = new U.Host({ code: load ? load.code : String(Math.floor(1000 + Math.random() * 9000)), load, emit: (pid, m) => { const c = NET.conns[pid]; try { if (c && c.open) c.send(m); } catch (e) {} }, onChange: () => { dirty = true; } });
+  H = new U.Host({ code: load ? load.code : String(Math.floor(1000 + Math.random() * 9000)), load, holdSec: QS.has('hold') ? +QS.get('hold') : undefined, emit: (pid, m) => { const c = NET.conns[pid]; try { if (c && c.open) c.send(m); } catch (e) {} }, onChange: () => { dirty = true; } });
   if (load) for (const F of Object.values(H.R.fams)) { for (const p of F.m.slice()) if (/^bot/.test(p)) H.drop(F, p); for (const id in F.items) { const it = F.items[id]; if (it.by) { const who = it.by; it.by2 = null; H.letGo(F, id, who, true); if (F.items[id] && F.items[id].lift) { it.at = it.prev; it.by = null; it.lift = false; } } }
     if (F.baby && F.baby.by) { F.baby.by = null; if (H.R.T >= U.TM.ROAD) F.baby.f = 2; } }
   look = null; hostStart(); dirty = true;
@@ -3585,7 +3782,7 @@ function newsSound(n) { if (!n) return; if (n.k === 'lv4') { beep(784, 0.3); bee
 let auto = null;
 function autoStep(dt) {
   if (!auto || !H) return; const R = H.R, fs = H.fams(); auto.t += dt;
-  if (R.ph === 'lobby') { if (!hasBots()) addDemo(); H.setPhase('role'); auto.t = 0; }
+  if (R.ph === 'lobby') { if (!hasBots()) addDemo(); if (!QS.has('hold')) H.holdSec = 5; H.setPhase('role'); auto.t = 0; }
   else if (R.ph === 'role') { if (auto.t > 2 && fs.every(F => F.m.every(p => F.p[p].role != null))) { H.setPhase('setup'); auto.t = 0; } }
   else if (R.ph === 'setup') { if (auto.t > 3 && fs.every(F => F.m.every(p => F.p[p].ok))) { H.setPhase('ready'); auto.t = 0; } }
   else if (R.ph === 'ready') { if (auto.t > 3) { H.startDay(); R.sp = 4; H.pushAll(); } }
@@ -3596,32 +3793,46 @@ function autoStep(dt) {
 /* ───── 絵 ───── */
 function people(F) { const a = []; for (const pid of F.m) { const p = H.pos[pid], x = F.p[pid]; if (!p || p.off || p.s !== 'h' || x.role == null) continue; a.push({ pid, role: x.role, x: p.x, f: p.f, d: p.d, a: p.a, q: p.q, ph: phs[pid] || 0, nick: x.nick || roleName(x.role) }); } return a; }
 function draw(dt) {
-  const R = H.R, ph = R.ph, after = ['result', 'honto', 'night', 'furi'].includes(ph), F = look != null ? R.fams[look] : null, showCv = ph === 'day' || !!F;
+  const R = H.R, ph = R.ph, after = ['result', 'honto', 'night', 'day2', 'furi'].includes(ph), F = look != null && !/^r:/.test(look) ? R.fams[look] : null, room = ph === 'day' && /^r:/.test(String(look)) && U.ROOMS[look.slice(2)] ? look.slice(2) : null, showCv = ph === 'day' || !!F;
   cv.style.display = showCv ? 'block' : 'none'; slide.style.display = showCv ? 'none' : 'block';
   for (const pid in H.pos) if (H.pos[pid].a > 0) phs[pid] = (phs[pid] || 0) + dt * 10;
-  if (ph === 'day') { const n = U.NEWS.filter(x => x.T <= R.T).length; if (n !== newsN) { newsN = n; news = U.NEWS[n - 1]; newsAge = 0; newsSound(news); } newsAge += dt; }
+  if (ph === 'day') { const n = U.NEWS.filter(x => x.T <= R.T).length; if (n !== newsN) { newsN = n; newsSound(U.NEWS[n - 1]); } }
+  holdShow();
   if (sound && rainGain) rainGain.gain.setTargetAtTime(ph === 'day' && R.run ? U.rain(R.T) * 0.2 : 0, AC.currentTime, 0.4);
   if (!showCv) return;
   g.setTransform(1, 0, 0, 1, 0, 0); const T = after ? TM.END : ph === 'day' ? R.T : 0;
-  if (F) { Scene.drawHouse(g, { F, people: people(F), T, t, car: !F.m.some(p => F.p[p].role === 4), wet: after }); Scene.tag2(g, F.no + '班', 640, 60); }
+  if (F) { Scene.drawHouse(g, { F, people: people(F), T, t, car: !F.m.some(p => F.p[p].role === 4), wet: after, ping: F.ping && R.T - F.ping.T < 6 ? { id: F.ping.id, name: F.p[F.ping.by] ? (F.p[F.ping.by].nick || roleName(F.p[F.ping.by].role)) : '', age: 0 } : null }); Scene.tag2(g, F.no + '班', 640, 60); }
+  else if (room) {   // 建物の中（v3）
+    const sz = Scene.roomSize(room), s = Math.min(1280 / sz.w, 720 / sz.h), ps = []; for (const pid in H.pos) { const p = H.pos[pid], Fm = H.famOf(pid); if (p.off || p.s !== 'i' || p.k !== room || !Fm || Fm.p[pid].role == null) continue; ps.push({ pid, role: Fm.p[pid].role, x: p.x, f: p.f, d: p.d, a: p.a, q: p.q, u: p.u, w: p.w, ph: phs[pid] || 0, nick: Fm.no + '班 ' + (Fm.p[pid].nick || roleName(Fm.p[pid].role)) }); }
+    g.fillStyle = '#1d2a33'; g.fillRect(0, 0, 1280, 720); g.save(); g.translate((1280 - sz.w * s) / 2, (720 - sz.h * s) / 2); g.scale(s, s); Scene.drawRoom(g, room, { people: ps, T, t, brk: R.rb[room] != null, live: U.liveWater(room, T, R.rb[room] != null), moving: false }); g.restore(); }
   else {
     const ps = [], cnt = {}; for (const pid in H.pos) { const p = H.pos[pid], Fm = H.famOf(pid); if (p.off || !Fm || Fm.p[pid].role == null) continue;
       if (p.s === 't') ps.push({ pid, role: Fm.p[pid].role, x: p.x, y: p.y, d: p.d, a: p.a, ph: phs[pid] || 0, tag: Fm.no + '班' }); else { const k = p.s === 'h' ? 'home' : p.k; cnt[k] = (cnt[k] || 0) + 1; } }
     Scene.drawTown(g, { T, t, view: Scene.townView(null, true), people: ps, inside: Object.keys(cnt).map(k => ({ k, n: cnt[k] })), psc: 0.3 });
     const off = (cnt.kaisha || 0) + (cnt.densha || 0); if (off) Scene.tag(g, '地図の外　会社 ' + (cnt.kaisha || 0) + '人・電車 ' + (cnt.densha || 0) + '人', 1120, 700, 1.1);
   }
-  if (ph === 'day' || ph === 'ready') Scene.radar(g, 1280 - 16 - 280, 44, 280, T, t);   // 先生機は、広い範囲のレーダーだけ（町の地図は、大きい画面そのもの）
-  if (ph === 'day') { Scene.clock(g, T, 16, 16, 1.25); if (newsAge < 7) Scene.news(g, news, newsAge, 290, F ? 120 : 14, 700, 1);
+  if (showRadar && (ph === 'day' || ph === 'ready')) Scene.radar(g, 1280 - 16 - 280, 44, 280, T, t);   // 雨雲レーダーは、先生が「レーダー」をおした時だけ映す
+  if (ph === 'day') { Scene.clock(g, T, 16, 16, 1.25);
     if (!R.run) { g.fillStyle = 'rgba(20,28,40,.5)'; g.fillRect(0, 300, 1280, 120); g.fillStyle = '#fff'; g.font = 'bold 60px ' + Scene.FONT; g.textAlign = 'center'; g.fillText('一時停止', 640, 382); } }
 }
 
+/* 一呼吸（v3）: 時刻の変わり目に、時計を止めて、大きい画面に いまの状況を出す */
+function holdShow() {
+  const R = H.R, el = $('#hold'), hd = R.ph === 'day' ? R.hold : null; if (!hd) { if (holdT !== -1) { holdT = -1; el.style.display = 'none'; } return; }
+  const key = hd.T + '|' + (hd.stay ? 1 : 0); if (key === holdT) return; holdT = key;
+  const n = U.NEWS.find(x => x.T === hd.T) || { h: '', b: '', k: 'info' }; let home = 0, town = 0, hi = 0, low = 0, off = 0;
+  for (const pid in H.pos) { const p = H.pos[pid]; if (p.off || !H.famOf(pid)) continue; if (p.s === 'h') home++; else if (p.s === 't') town++; else if (U.ROOMS[p.k] && U.ROOMS[p.k].off) off++; else if (U.floods(p.k)) low++; else hi++; }
+  el.className = 'k' + n.k; el.innerHTML = '<span class="tm">' + U.clock(hd.T) + '</span><h1>' + esc(n.h) + '</h1><p class="big">' + esc(n.b) + '</p>'
+    + '<div class="cnt"><div><b>' + home + '</b>家にいる</div><div><b>' + town + '</b>外を歩いている</div><div><b>' + low + '</b>低い土地の建物</div><div><b>' + hi + '</b>高い土地の建物</div>' + (off ? '<div><b>' + off + '</b>地図の外</div>' : '') + '</div>'
+    + '<p>手元の画面に、家族のいる場所が出ている。' + (hd.stay ? '' : '　少しすると、時計が動き出す。') + '</p>'; el.style.display = 'block';
+}
 /* ───── 進行の画面（HTML） ───── */
 const joinUrl = () => STUDENT_URL || (/^https?:/.test(location.href) ? location.href.replace(/teacher\.html.*$/, '') : '');
 function allTable() {
   const R = H.R, fs = H.fams(), two = fs.some(F => F.res.length > 1);
-  const cell = (F, i) => { const r = F.res[i]; return r ? '<td>' + (r.first == null ? '―' : U.clock(r.first)) + '</td><td>' + r.who.filter(w => w.at === 'home').length + '人</td><td class="wet">' + r.wet.length + '</td><td>' + r.dry1.length + '</td><td>' + r.up.length + '</td><td>' + r.tri + '／' + r.triAll + '</td><td>' + (r.baby ? (r.baby.alone ? '人なし' : (r.baby.upT == null ? '2階' : U.clock(r.baby.upT)) + (r.baby.auto ? '＊' : '')) : '―') + '</td>' : '<td colspan="7"></td>'; };
-  const head = '<th>運び始め</th><th>17:30 に家</th><th>ぬれた</th><th>1階の高い所</th><th>2階</th><th>2階の▲</th><th>赤ちゃん</th>';
-  return '<table class="all"><tr><th rowspan="' + (two ? 2 : 1) + '">班</th>' + (two ? '<th colspan="7">1回目</th><th colspan="7">' + R.round + '回目</th></tr><tr>' + head + head : head) + '</tr>'
+  const cell = (F, i) => { const r = F.res[i]; return r ? '<td>' + (r.first == null ? '―' : U.clock(r.first)) + '</td><td>' + r.who.filter(w => w.at === 'home').length + '人</td><td class="wet">' + r.wet.length + '</td><td>' + r.dry1.length + '</td><td>' + r.up.length + '</td><td>' + r.tri + '／' + r.triAll + '</td><td>' + (r.baby ? (r.baby.alone ? '人なし' : (r.baby.upT == null ? '2階' : U.clock(r.baby.upT)) + (r.baby.auto ? '＊' : '')) : '―') + '</td><td>' + (r.who.filter(w => U.endNote(w)).map(w => roleName(w.role)).join('・') || '―') + '</td>' : '<td colspan="8"></td>'; };
+  const head = '<th>運び始め</th><th>17:30 に家</th><th>ぬれた</th><th>1階の高い所</th><th>2階</th><th>2階の▲</th><th>赤ちゃん</th><th>水の中にいた人</th>';
+  return '<table class="all"><tr><th rowspan="' + (two ? 2 : 1) + '">班</th>' + (two ? '<th colspan="8">1回目</th><th colspan="8">' + R.round + '回目</th></tr><tr>' + head + head : head) + '</tr>'
     + fs.map(F => '<tr><th>' + F.no + '</th>' + (two ? cell(F, 0) + cell(F, R.round - 1) : cell(F, R.round - 1)) + '</tr>').join('') + '</table>' + (fs.some(F => F.res.some(r => r && r.baby && r.baby.auto)) ? '<p class="sm">＊＝17:50 に、あわててだっこして上がった　人なし＝17:50 に、だっこできる人が家にいなかった</p>' : '');
 }
 function slideOf() {
@@ -3629,9 +3840,11 @@ function slideOf() {
   if (ph === 'lobby') { const u = joinUrl(); return '<span class="tm">入室</span><h1>' + esc(G.title) + '　<small style="font-size:.5em">' + esc(G.subtitle) + '</small></h1><div class="two"><div><p>1　このページを開く</p><p style="font-weight:bold;word-break:break-all">' + esc(u || '参加者用のページ（index.html）') + '</p><p>2　部屋の番号を入れる</p><p class="code">' + R.code + '</p><p>3　班の番号と名前を入れる（班＝1つの家族・4人まで）</p></div><div id="qr" style="flex:0 0 34%"></div></div>'; }
   if (ph === 'role') return '<span class="tm">じゅんび</span><h1>人物をえらぼう。</h1><p>家族の中で、ちがう人物を1人ずつえらぼう。</p><div style="display:flex;gap:1vw;flex-wrap:wrap;margin-top:1vw">' + U.PLAYABLE.map(r => '<div style="text-align:center;font-size:.7em;width:10vw">' + face(r, 120) + '<br><b>' + esc(roleName(r)) + '</b><br>' + esc(G.hito[r].desc) + '</div>').join('') + '</div>';
   if (ph === 'setup') return '<span class="tm">じゅんび</span><h1>家づくり</h1><p class="big">持ちものを、1人' + G.PICK + 'つえらぼう。ふだん置いている場所に置こう。</p><ol>' + li(['「持ちもの」をおすと、一覧が出る。', '1つえらんだら、家の中を歩いて、E で置こう。', '置く段は、W と S で変わる。階段も、W と S で上り下りする。']) + '</ol><p>' + LEGEND + '</p><p class="sm">右の班をおすと、その家が映る。</p>';
-  if (ph === 'ready') return '<span class="tm">' + U.clock(U.T_START) + '</span><h1>' + esc(U.NEWS[0].h) + '</h1><p class="big">夕方は、河原の広場で夏祭りがある。</p><p class="big">花火も上がるらしい。</p><p class="box big">きょうの天気　くもり</p><p>手元の画面に、きょうの予定が出ている。</p>' + (R.round > 1 ? '<p class="acc">' + R.round + '回目。家の中は、最初の置き方にもどした。</p>' : '');
+  if (ph === 'ready') return '<span class="tm">' + U.clock(U.T_START) + '</span><h1>' + esc(U.NEWS[0].h) + '</h1><p class="big">夕方は、河原の広場で夏祭りがある。</p><p class="big">花火も上がるらしい。</p><p class="box big">きょうの天気　くもり</p><p>手元の画面に、きょうの予定が出ている。人物は、スマホを持っている（天気・ニュース・地図・家族・ゲーム）。</p>' + (R.round > 1 ? '<p class="acc">' + R.round + '回目。家の中は、最初の置き方にもどした。</p>' : '');
   if (ph === 'result') return '<span class="tm">18:30</span><h1>' + esc(U.NEWS[U.NEWS.length - 1].h) + '</h1><p>水面は、地面から' + (G.WATER_GROUND / 100) + 'm。1階の床からは' + G.WATER_FLOOR + 'cm。</p>' + allTable() + '<p class="big"><b>命は、助かった。大丈夫。</b>　でも……後片づけ、大変だね。とほほ。</p><p class="sm">どの家でも守れなかったもの　' + esc(FIXED_LINE()) + '</p>';
   if (ph === 'night') return slideHtml('night', null, R.round) + allTable();
+  if (ph === 'day2') { const fs = H.fams().filter(F => F.res[R.round - 1]), rows = fs.map(F => U.day2(F.res[R.round - 1])), mk = st => st === 'ok' || st === 'free' || st === 'bok' ? '<td class="ok">○</td>' : st === 'bng' ? '<td class="ng">入ったまま</td>' : st === 'wet' ? '<td class="ng">ぬれた</td>' : '<td class="ng">無い</td>';
+    return slideHtml('day2', null, R.round) + '<table class="all"><tr><th>時刻</th><th>起きること</th>' + fs.map(F => '<th>' + F.no + '班</th>').join('') + '</tr>' + U.DAY2.map((d, i) => '<tr><th>' + d.t + '</th><td style="text-align:left">' + esc(d.q) + '</td>' + rows.map(r => mk(r[i].st)).join('') + '</tr>').join('') + '</table><p class="sm">○＝使えるものが、かわいている　ぬれた＝家にあったが、水につかった　無い＝家に置いていなかった　15:00 の行は、ブレーカーを落としてあったか</p><ul class="refs">' + U.DAY2.filter(d => d.ref).map(d => '<li>' + esc(d.ref) + '</li>').join('') + '</ul>'; }
   return slideHtml(ph, null, R.round);
 }
 function renderSide() {
@@ -3639,10 +3852,12 @@ function renderSide() {
   for (const F of H.fams()) { let st = '';
     if (ph === 'role') st = F.m.every(p => F.p[p].role != null) ? '<b class="ok">○</b>' : '<b class="ng">…</b>';
     else if (ph === 'setup') st = F.m.every(p => F.p[p].ok) ? '<b class="ok">○</b>' : '<b class="ng">…</b>';
-    else if (ph === 'day') { const up = Object.values(F.items).filter(it => it.lift || (it.at && U.CELL[it.at[0]].floor === 2)).length; st = '<small>2階 ' + up + '／' + Object.keys(F.items).length + '</small>'; }
+    else if (ph === 'day') { const up = Object.values(F.items).filter(it => it.pet && !it.lift ? it.pet.f === 2 : it.lift || (it.at && U.CELL[it.at[0]].floor === 2)).length; st = '<small>2階 ' + up + '／' + Object.keys(F.items).length + '</small>'; }
     else if (F.res[R.round - 1]) st = '<small>ぬれた ' + F.res[R.round - 1].wet.length + '</small>';
     h += '<div class="fam' + (String(look) === F.no ? ' sel' : '') + '" data-f="' + F.no + '"><h3><span>' + F.no + '班</span>' + st + '</h3>' + F.m.map(p => { const x = F.p[p], ps = H.pos[p], w = ps && !ps.off ? (ps.s === 'i' ? ps.k : ps.s) : null, on = H.bots[p] || (NET.conns[p] && NET.conns[p].open);
       return '<div class="mem">' + (x.role != null ? face(x.role, 30) : '') + '<span' + (on ? '' : ' style="opacity:.4"') + '>' + esc(x.nick || (x.role != null ? roleName(x.role) : '？')) + '</span>' + (ph === 'day' && w ? '<i class="' + (w === 'h' ? '' : 'out') + '">' + esc(whereName(w)) + '</i>' : ph === 'setup' ? (x.ok ? '<i>○</i>' : '') : '') + '</div>'; }).join('') + '</div>'; }
+  if (ph === 'day') { const cnt = {}; for (const pid in H.pos) { const p = H.pos[pid]; if (!p.off && p.s === 'i' && H.famOf(pid)) cnt[p.k] = (cnt[p.k] || 0) + 1; }
+    const ks = Object.keys(U.ROOMS).filter(k => cnt[k] || look === 'r:' + k); if (ks.length) h += '<div class="rooms"><b>建物の中</b>' + ks.map(k => '<button data-act="room" data-v="' + k + '" class="' + (look === 'r:' + k ? 'on' : '') + '">' + esc(U.roomName(k)) + ' ' + (cnt[k] || 0) + '</button>').join('') + '</div>'; }
   side.innerHTML = h || '<p style="color:#8f8370">まだ、だれも入っていない。</p>'; paintIcons(side);
 }
 function renderBar() {
@@ -3652,10 +3867,11 @@ function renderBar() {
   else if (ph === 'role') h += b('もどる', 'ph', '', 'lobby') + b('家づくりへ', 'ph', 'go', 'setup');
   else if (ph === 'setup') h += b(U.clock(U.T_START) + ' へ', 'ph', 'go', 'ready');
   else if (ph === 'ready') h += b('家づくりにもどる', 'ph', '', 'setup') + b('16:00 から', 'start', '', 180) + b(U.clock(U.T_START) + ' から開始', 'start', 'go', U.T_START);
-  else if (ph === 'day') h += (hasBots() || QS.has('fast') ? [1, 2, 4].map(s => b('×' + s, 'sp', R.sp === s ? 'on' : '', s)).join('') : '') + b(R.run ? '一時停止' : '再開', 'pause', 'go');
+  else if (ph === 'day') h += (R.hold ? b('つづける', 'unhold', 'go') + b(R.hold.stay ? '時間で進める' : '止めておく', 'stay', R.hold.stay ? 'on' : '') : '') + b('レーダー', 'radar', showRadar ? 'on' : '') + (hasBots() || QS.has('fast') ? [1, 2, 4].map(s => b('×' + s, 'sp', R.sp === s ? 'on' : '', s)).join('') : '') + (R.hold ? '' : b(R.run ? '一時停止' : '再開', 'pause', 'go'));
   else if (ph === 'result') h += b('本当なら', 'ph', 'go', 'honto');
   else if (ph === 'honto') h += b('けっかにもどる', 'ph', '', 'result') + b('その夜', 'ph', '', 'night') + b('もう1回', 'again', 'go');
-  else if (ph === 'night') h += b('ふりかえり', 'ph', 'go', 'furi');
+  else if (ph === 'night') h += b('次の日', 'ph', 'go', 'day2');
+  else if (ph === 'day2') h += b('その夜にもどる', 'ph', '', 'night') + b('ふりかえり', 'ph', 'go', 'furi');
   else if (ph === 'furi') h += b('もう1回', 'again', 'go');
   h += b('音', 'sound', sound ? 'on' : '') + b('部屋をとじる', 'end');
   bar.innerHTML = h;
@@ -3670,15 +3886,19 @@ function render() {
 }
 document.addEventListener('pointerdown', e => {
   const f = e.target.closest('.fam'); if (f && H) { look = String(look) === f.dataset.f ? null : f.dataset.f; dirty = true; return; }
+  const rb = e.target.closest('[data-act="room"]'); if (rb && H) { look = look === 'r:' + rb.dataset.v ? null : 'r:' + rb.dataset.v; dirty = true; renderSide(); return; }
   const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const a = b.dataset.act, v = b.dataset.v;
   if (a === 'new') newHost(null);
-  else if (a === 'resume') { let old = null; try { old = JSON.parse(localStorage.getItem(TKEY) || 'null'); } catch (_) {} if (old) { old.run = false; newHost(old); } }
+  else if (a === 'resume') { let old = null; try { old = JSON.parse(localStorage.getItem(TKEY) || 'null'); } catch (_) {} if (old) { old.run = false; old.hold = null; newHost(old); } }
   else if (!H) return;
   else if (a === 'demo') { if (H.fams().every(F => F.m.every(p => H.bots[p]))) auto = { t: 0 }; }
   else if (a === 'sound') { soundSet(!sound); uiKey = ''; }
   else if (a === 'ph') { H.setPhase(v); look = null; }
   else if (a === 'start') { H.startDay(+v); look = null; }
   else if (a === 'pause') H.pause(H.R.run);
+  else if (a === 'unhold') H.unhold();
+  else if (a === 'stay') H.holdStay(!(H.R.hold && H.R.hold.stay));
+  else if (a === 'radar') { showRadar = !showRadar; uiKey = ''; }
   else if (a === 'sp') { H.R.sp = +v; if (auto) auto.hand = true; H.pushAll(); }
   else if (a === 'again') { for (const k in H.bots) { const x = 182 + Math.random() * 28; H.bots[k].plan = { leave: x, carry: x }; } H.again(); look = null; }
   else if (a === 'end') { auto = null; if (b.dataset.sure) { try { localStorage.removeItem(TKEY); } catch (_) {} try { NET.peer && NET.peer.destroy(); } catch (_) {} H = null; look = null; } else { b.dataset.sure = 1; b.textContent = 'もう一度おすと、とじる'; return; } }
@@ -3692,12 +3912,13 @@ setInterval(() => {
   if (H) { autoStep(dt); let r = dt; while (r > 0) { const s = Math.min(0.05, r); H.tick(s); r -= s; }
     sideAcc += dt; if (sideAcc > 1) { sideAcc = 0; if (H.R.ph === 'day') { renderSide(); renderBar(); } const tnow = Date.now(); for (const p in NET.conns) { const c = NET.conns[p]; if (tnow - (c._seen || tnow) > 15000) { try { c.close(); } catch (e) {} delete NET.conns[p]; H.gone(p); dirty = true; } } }
     saveAcc += dt; if (saveAcc > 3) { saveAcc = 0; try { localStorage.setItem(TKEY, JSON.stringify(H.R)); } catch (e) {} } }
-  const key = H ? [H.R.ph, H.R.seq, H.R.round, H.R.run, H.R.sp, look, NET.ok].join('|') : 'none';
+  const key = H ? [H.R.ph, H.R.seq, H.R.round, H.R.run, H.R.sp, look, NET.ok, H.R.hold ? H.R.hold.T + (H.R.hold.stay ? 's' : '') : '', showRadar].join('|') : 'none';
   if (key !== uiKey || (dirty && (!H || H.R.ph !== 'day'))) { uiKey = key; dirty = false; render(); }
+  if (!H) $('#hold').style.display = 'none';
   if (H) draw(dt);
 }, 50);
 Scene.build();
-if (QS.has('resume')) { try { const old = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (old && old.code) { old.run = false; newHost(old); } } catch (e) {} }
+if (QS.has('resume')) { try { const old = JSON.parse(localStorage.getItem(TKEY) || 'null'); if (old && old.code) { old.run = false; old.hold = null; newHost(old); } } catch (e) {} }
 render();
 /* 検査用 */
 window.__t = { get H() { return H; }, get ok() { return NET.ok; }, get conns() { return Object.keys(NET.conns).length; }, newHost, addDemo, get auto() { return !!auto; }, look(v) { look = v; dirty = true; } };
