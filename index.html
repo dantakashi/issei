@@ -16,6 +16,7 @@ ol.step{padding-left:1.4em}ol.step li{margin:.3em 0}
 .card h3{margin:0 0 .2em;font-size:1.3em}
 .tag{display:inline-block;font-size:.8em;border-radius:8px;padding:0 .6em;margin-right:.4em;background:#e9e5d8;color:#4d5a66}
 .tag.dev{background:#dbeafe;color:#2b5797}
+.tag.off{background:#fff;color:#8a6e4b;border:1px dashed #8a6e4b}
 .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
 a.btn{display:inline-block;text-decoration:none;font-weight:bold;border-radius:12px;padding:10px 20px;border:2px solid #c8452f;color:#c8452f;background:#fff}
 a.btn.go{background:#c8452f;color:#fff}
@@ -26,7 +27,7 @@ table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid
 <body>
 <main>
 <h1>一斉参加の授業アプリ</h1>
-<p>クラスの全員が、自分の端末から同じ場に入る。先生の画面で進める。そういう形の授業アプリを、ここにまとめた。</p>
+<p>クラスの全員が、自分の端末から同じ場に入る。先生の画面で進める。そういう形の授業アプリを、教科書の順にまとめた。</p>
 
 <h2>進め方</h2>
 <ol class="step">
@@ -36,22 +37,44 @@ table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid
 </ol>
 <p class="note">入れるものは無い。ブラウザで開くだけで動く。先生の端末と参加者の端末が、どちらもインターネットにつながっていること。回線によっては、つながらないことがある。</p>
 
-<h2>いま開けるもの</h2>
+<h2>中学2年</h2>
+
+<div class="card">
+<h3>反応タイム対決</h3>
+<p><span class="tag">生物・刺激と反応</span><span class="tag off">まだ公開していない</span></p>
+<p>光と音への反応の速さを、クラスで比べる。</p>
+</div>
 
 <div class="card">
 <h3>Uの町　― ある夏の日のものがたり ―</h3>
-<p><span class="tag">防災・大雨</span><span class="tag">4人で1つの家族</span><span class="tag dev">スマホ・パソコン</span></p>
+<p><span class="tag">天気・大雨と防災</span><span class="tag">4人で1つの家族</span><span class="tag dev">スマホ・パソコン</span></p>
 <p>家族でわが家にものを置き、のんびりした一日をすごす。夕方、雨が強まる。レベル4が出てからの10分で、何を守れるか。水が引いたあとに、本当の大雨での順番を確かめる。</p>
 <div class="row"><a class="btn go" href="u/">参加者用</a><a class="btn" href="u/teacher.html">先生用</a></div>
 <p class="note">紙のボードゲーム版と同じきまり・同じ数字で動く。試作の段階。</p>
 </div>
 
 <div class="card">
+<h3>消費電力ランキング</h3>
+<p><span class="tag">電流・電力</span><span class="tag">50分</span><span class="tag off">まだ公開していない</span></p>
+<p>班で家電の消費電力を予想して調べ、クラスのランキングにする。</p>
+</div>
+
+<h2>中学3年</h2>
+
+<div class="card">
 <h3>捕食圏</h3>
-<p><span class="tag">中3 理科・生物の数量のつり合い</span><span class="tag">50分・45人まで</span><span class="tag dev">パソコン（キーボード）</span></p>
+<p><span class="tag">生物・生物の数量のつり合い</span><span class="tag">50分・45人まで</span><span class="tag dev">パソコン（キーボード）</span></p>
 <p>全員がウサギかオオタカになって、同じ草原で生きる。左上の生態系ピラミッドが、自分たちの動きで形を変える。終わると、早回しでふり返る。2026年12月に授業で使った。</p>
 <div class="row"><a class="btn go" href="https://dantakashi.github.io/rika-rpg-play/hoshoku/">参加者用</a><a class="btn" href="https://dantakashi.github.io/rika-rpg-play/hoshoku/teacher.html">先生用</a></div>
 </div>
+
+<div class="card">
+<h3>生存圏（教室版）</h3>
+<p><span class="tag">生物・食物網</span><span class="tag off">まだ公開していない</span></p>
+<p>食物網の6種の生物になって生きのびる。</p>
+</div>
+
+<h2>教科書の単元に入らないもの</h2>
 
 <div class="card">
 <h3>あてっこ対戦</h3>
@@ -61,13 +84,11 @@ table{border-collapse:collapse;width:100%;background:#fff}td,th{border:1px solid
 <p class="note">生徒向けの場所にあるので、授業の時間帯はパスワードがかかる。</p>
 </div>
 
-<h2>作ってあるが、まだ公開していないもの</h2>
-<table>
-<tr><th>消費電力ランキング</th><td>中2 理科。班で家電の消費電力を予想して調べ、クラスのランキングにする。</td></tr>
-<tr><th>反応タイム対決</th><td>中2 理科「刺激と反応」。光と音への反応の速さを、クラスで比べる。</td></tr>
-<tr><th>生存圏（教室版）</th><td>食物網の6種の生物になって生きのびる。</td></tr>
-<tr><th>ふえおに</th><td>学級レク。30人で1つの場に入る増え鬼。2026年7月に30人で使った。</td></tr>
-</table>
+<div class="card">
+<h3>ふえおに</h3>
+<p><span class="tag">学級レク</span><span class="tag off">まだ公開していない</span></p>
+<p>30人で1つの場に入る増え鬼。2026年7月に30人で使った。</p>
+</div>
 
 <p class="note" style="margin-top:2em">2026年12月15日 作成。</p>
 </main>
