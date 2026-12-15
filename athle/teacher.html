@@ -152,6 +152,7 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);ba
 .abtn::before{display:none}
 .abtn.cd{filter:none;opacity:.45}
 #cross{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #0008,inset 0 0 0 2px #0008;z-index:5;display:none;pointer-events:none}
+#game.watch #acts,#game.watch #stickKb,#game.watch #stick,#game.watch #spectBtn{display:none!important}
 #cross::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;background:#ff4d5e;border-radius:50%}
 </style>
 </head>
@@ -4426,6 +4427,10 @@ const APP_ROLE=(typeof window!=='undefined'&&window.APP_ROLE==='student')?'stude
 const QS=new URLSearchParams(location.search);
 const DBG={test:QS.has('test'),stress:QS.has('stress'),cpu:+(QS.get('cpu')||11),stage:clampI(+(QS.get('stage')||1)-1,0,2),meOni:QS.get('me')==='oni',auto:QS.has('auto'),fast:QS.has('fast')||QS.has('stress'),at:QS.has('at')?+QS.get('at'):-1,spect:QS.has('spect'),kind:QS.has('kind')?+QS.get('kind'):-1,seed:+(QS.get('seed')||0)};
 function clampI(v,a,b){ return Math.max(a,Math.min(b,v|0)); }
+/* 見るだけの先生機（?watch=1・電子黒板用）：ホストの走者を作らない（HOST.init）。ホストの画面へは HOST.cast／sendPos が直接わたす。自分の走者が居ない所は NOBODY（role:'watch'）で受ける */
+const WATCH=APP_ROLE!=='student'&&QS.get('watch')==='1'&&!DBG.test;
+const NOBODY={id:null,role:'watch',fin:0,color:'#fff'};
+if(WATCH)document.getElementById('game').classList.add('watch');
 /* ===================== 共通 ===================== */
 const $=(s,r=document)=>r.querySelector(s);
 const app=()=>document.getElementById('app');
@@ -4888,7 +4893,7 @@ const HOST={
   G:null,timer:null,cpu:{},beans:[],skew:0,last:0,posAcc:0,
   now(){ return Date.now()+this.skew; },
   mkP(id,name,isHost,isCPU,n){ return {id,name,isHost,isCPU,connected:true,color:COLORS[n%COLORS.length],role:'run',fin:0,finT:0,byTime:false,outAt:0,slot:0,x:0,y:0,s:0,a:Math.PI/2,f:0,immUntil:0,hitReady:0}; },
-  init(code,h){ this.G={code,ep:0,phase:'lobby',plan:null,stage:0,t0:0,endsAt:0,need:0,finN:0,players:[this.mkP(h.id,h.name,true,false,0)],hist:[],result:null,phaseUntil:0}; this.broadcast(); },
+  init(code,h){ this.G={code,ep:0,phase:'lobby',plan:null,stage:0,t0:0,endsAt:0,need:0,finN:0,players:WATCH?[]:[this.mkP(h.id,h.name,true,false,0)],hist:[],result:null,phaseUntil:0}; this.broadcast(); },
   cap(){return 30;},
   p(id){return this.G.players.find(x=>x.id===id);},
   addCPU(){ const G=this.G; if(G.phase!=='lobby'||G.players.length>=this.cap())return; const i=G.players.filter(p=>p.isCPU).length;
@@ -4988,8 +4993,8 @@ const HOST={
       if(hit||b.age>BEAN_LIFE)this.beans.splice(i,1); } },
   // 名前でなく番号で送る（1人ぶん 20バイト前後）。[番号,x,y,s,向き×100,旗,速さx,速さs,速さy,いつの位置か(スタートからms)]
   sendPos(now){ const G=this.G, list=[]; G.players.forEach((p,i)=>{ if(p.connected)list.push([i,Math.round(p.x),Math.round(p.y),Math.round(p.s),Math.round(p.a*100),(p.f|0)|(now<p.immUntil?16:0),Math.round(p.vx||0),Math.round(p.vs||0),Math.round(p.vy||0),Math.round(p.tt!=null?p.tt:now-G.t0)]); });
-    const msg={t:'pos',ep:G.ep,list}; G.players.forEach(p=>{ if(p.isCPU)return; if(p.id===ME.id)ME.recv(msg); else { const c=NET.fast[p.id]||NET.conns[p.id]; if(c)send(c,msg); } }); },
-  cast(msg,except){ this.G.players.forEach(p=>{ if(p.isCPU||p.id===except)return; if(p.id===ME.id)ME.recv(msg); else if(NET.conns[p.id])send(NET.conns[p.id],msg); }); },
+    const msg={t:'pos',ep:G.ep,list}; if(WATCH)ME.recv(msg); G.players.forEach(p=>{ if(p.isCPU)return; if(p.id===ME.id)ME.recv(msg); else { const c=NET.fast[p.id]||NET.conns[p.id]; if(c)send(c,msg); } }); },
+  cast(msg,except){ if(WATCH&&except!==ME.id)ME.recv(msg); this.G.players.forEach(p=>{ if(p.isCPU||p.id===except)return; if(p.id===ME.id)ME.recv(msg); else if(NET.conns[p.id])send(NET.conns[p.id],msg); }); },
   snapshot(){ const G=this.G; return {t:'state',code:G.code,ep:G.ep,phase:G.phase,stage:G.stage,t0:G.t0,endsAt:G.endsAt,need:G.need,finN:G.finN,phaseUntil:G.phaseUntil,
       players:G.players.map(p=>({id:p.id,name:p.name,isHost:p.isHost,isCPU:p.isCPU,connected:p.connected,color:p.color,role:p.role,fin:p.fin,slot:p.slot,outAt:p.outAt,x:Math.round(p.x),y:Math.round(p.y),s:Math.round(p.s)})),
       hist:G.hist,result:G.result,plan:G.plan}; },
@@ -5029,14 +5034,15 @@ const EXTRAP_MAX=0.25;
 function posTarget(q,nowRel){ const e=(q.f&12)?0:clamp((nowRel-q.tt)/1000,0,EXTRAP_MAX); q.tx=q.bx+q.vx*e; q.ts=q.bs+q.vs*e; q.ty=(q.f&2)?q.by+q.vy*e-0.5*GRAV*e*e:q.by; return q; }
 function resetForStage(m){ const me=m.players.find(p=>p.id===ME.id); ME.finSent=false; ME._fin=0; ME.shotReady=0; ME.ammo=BEAN_AMMO; BEANS.length=0; hidePanel();
   for(const p of m.players){ if(p.id===ME.id)continue; const q=POS[p.id]; if(q){ q.x=q.tx=q.bx=p.x; q.y=q.ty=q.by=p.y; q.s=q.ts=q.bs=p.s; q.vx=q.vs=q.vy=0; q.f=0; q.ang=q.ta=Math.PI/2; q.tt=-1e15; } else POS[p.id]={x:p.x,y:p.y,s:p.s,tx:p.x,ty:p.y,ts:p.s,bx:p.x,by:p.y,bs:p.s,ang:Math.PI/2,ta:Math.PI/2,f:0,vx:0,vs:0,vy:0,tt:-1e15}; }
-  if(!me)return;
+  if(!me){ if(WATCH){ CAM.snap=true; CAM.yaw=+(QS.get('yaw')||0); CAM.pitch=QS.has('pitch')?+QS.get('pitch'):(ST.mode==='surv'?0.55:0); showStageCutin(m); updateRoleUI(NOBODY); } return; }
   B.cp=0; B.falls=0; B.imm=0; B.out=false; ME.outSent=false; B.item=null; B.boost=B.spring=B.shield=B.rocket=0; ME.boxReady=[];
   if(me.role==='run'){ const sp=spawnPos(me.slot); placeBody(B,sp.x,sp.s,2); if(DBG.at>=0){ B.cp=clampI(DBG.at,0,ST.cps.length-1); respawn(B); }
     ME.botc=newBotCtl(B.x,1); CAM.snap=true; CAM.yaw=+(QS.get('yaw')||0); CAM.pitch=QS.has('pitch')?+QS.get('pitch'):(ST.mode==='surv'?0.55:0);   // 生き残り系は はじめから少し見下ろす
-    showCutin({ic:ST.icon,tx:stageLabel(m.stage)+'　'+ST.name,sub:ST.mode==='surv'?(m.stage>=2?'落ちたら終わり。最後まで残った1人が 優勝！':('落ちたら終わり。残り '+m.need+'人になったら その人たちが通過')):(m.stage>=2?'最初にゴールした1人が 優勝！':('先着 '+m.need+'人が通過（'+m.players.filter(p=>p.connected&&p.role==='run').length+'人中）')),grad:'linear-gradient(90deg,#37d67a,#3ad0ff)',dur:2600}); }
+    showStageCutin(m); }
   else { const sp=oniSpawn(me.slot); O.x=sp.x; O.s=sp.s; O.y=profY(sp.s)+18; O.ang=Math.PI/2; CAM.snap=true; CAM.yaw=0; CAM.pitch=0;
     showCutin({ic:'👹',tx:'鬼になった！',sub:'まん中の照準を合わせて Space（3秒に1発）',grad:'linear-gradient(90deg,#ff4d5e,#b06bff)',dur:2600}); }
   ME._role=me.role; updateRoleUI(me); }
+function showStageCutin(m){ showCutin({ic:ST.icon,tx:stageLabel(m.stage)+'　'+ST.name,sub:ST.mode==='surv'?(m.stage>=2?'落ちたら終わり。最後まで残った1人が 優勝！':('落ちたら終わり。残り '+m.need+'人になったら その人たちが通過')):(m.stage>=2?'最初にゴールした1人が 優勝！':('先着 '+m.need+'人が通過（'+m.players.filter(p=>p.connected&&p.role==='run').length+'人中）')),grad:'linear-gradient(90deg,#37d67a,#3ad0ff)',dur:2600});}
 function onMyFinish(me,m){ sfx('goal'); if(m.stage>=2){ showBanner(me.fin===1?'🏆 優勝！':('🏁 '+me.fin+'位でゴール！'),false,6000); if(me.fin===1)spawnConfetti(); }
   else showBanner('✅ 通過！ '+me.fin+'位（'+m.need+'人まで）',false,6000); }
 
@@ -5061,6 +5067,9 @@ function renderTop(){
   const sub=student?'先生が部屋を作ったら、教わったコードを入れて<b>参加</b>しよう。':'同じWi-Fiで集まって走る<b>アスレチックレース</b>。3ステージを勝ちぬいた1人が優勝。';
   const buttons=student
     ? `<button class="btn" data-key="1 enter" onclick="go('joinName')">🏃 部屋に参加する</button>`
+    : WATCH ? `<p class="note" style="margin:0 0 10px">👀 見るだけの先生機：先生は参加しません（電子黒板用）</p>
+    <button class="btn" data-key="1" onclick="hostWatch()">🎌 部屋を作る（先生は見るだけ）</button>
+    <button class="btn sec sm" data-key="3" onclick="startSolo(11)">🧪 CPU11人の走りを見る（通信なし）</button>`
     : `<button class="btn" data-key="1" onclick="go('hostName')">🎌 部屋を作る（ホスト）</button>
     <button class="btn sec" data-key="2" onclick="go('joinName')">🏃 部屋に参加する</button>
     <button class="btn sec sm" data-key="3" onclick="startSolo(11)">🧪 ひとりで試す（CPU11人と・通信なし）</button>
@@ -5104,7 +5113,7 @@ function renderHostLobby(){
   const G=HOST.G; const cpus=G.players.filter(p=>p.isCPU).length; const cap=HOST.cap(); const n=G.players.length;
   const list=G.players.map(p=>`<li><span class="dot" style="background:${p.color}"></span><span class="pname">${esc(p.name)}${p.isHost?' 👑':''}${p.isCPU?' 🤖':''}</span></li>`).join('');
   app().innerHTML=`<div class="pad">
-  <div class="center"><h1>🎌 部屋ができました</h1><p class="small">この4文字をみんなに伝えてね</p><div class="code">${G.code}</div></div>
+  <div class="center"><h1>🎌 部屋ができました</h1><p class="small">この4文字をみんなに伝えてね</p><div class="code">${G.code}</div>${WATCH?'<p class="small" id="watchNote">👀 先生は参加しません（電子黒板用）</p>':''}</div>
   <div class="card"><div class="row" style="margin-bottom:6px"><b>参加者 ${n}人（2〜${cap}）</b></div>
     <ul class="plist">${list}</ul>
     <div class="row"><button class="btn sec sm" data-key="c" onclick="hAddCPU()">🤖 CPUを追加</button>
@@ -5116,6 +5125,7 @@ function renderHostLobby(){
   <p class="small center">${n>=2?'いつでも開始できます':'CPUを足して2人以上にしてください'}</p></div>`;
 }
 window.hAddCPU=()=>HOST.addCPU();
+window.hostWatch=()=>{ app().innerHTML='<div class="pad"><div class="card center"><h1>準備中…</h1></div></div>'; startHost('先生'); };
 window.hDelCPU=()=>HOST.handle(ME.id,{t:'removeCPU'});
 window.hStart=()=>HOST.startMatch();
 function renderLobbySnap(){
@@ -5140,12 +5150,12 @@ function renderEnd(){ const snap=ME.snap, r=snap.result||{podium:[]}; const pd=r
     <div class="card">${me?`<p class="center" style="font-weight:800;color:var(--txt)">あなた：${myRank>=0?(myRank+1)+'位（決勝進出）':(me.outAt?stageLabel(me.outAt-1)+'で脱落':'—')}</p>`:''}${hist}</div>
     ${NET.isHost?`<button class="btn crew" data-key="enter" onclick="hAgain()">もう1回（同じメンバー）</button>`:'<p class="small center">ホストが次を始めるまで待ってね…</p>'}
     <button class="btn sec sm" onclick="location.reload()">最初にもどる</button></div>`;
-  if(pd[0]&&pd[0].id===ME.id)spawnConfetti();
+  if(pd[0]&&(pd[0].id===ME.id||WATCH))spawnConfetti();
 }
-window.hAgain=()=>{ if(NET.offline){ HOST.toLobby(); const n=HOST.G.players.length-1; HOST.G=null; ME.snap=null; startSolo(n); } else { HOST.handle(ME.id,{t:'restart'}); go('hostLobby'); } };
+window.hAgain=()=>{ if(NET.offline){ HOST.toLobby(); const n=HOST.G.players.length-(WATCH?0:1); HOST.G=null; ME.snap=null; startSolo(n); } else { HOST.handle(ME.id,{t:'restart'}); go('hostLobby'); } };
 
 /* ===================== §LOOP ゲーム画面 ===================== */
-let gameOn=false, rafId=0, lastT=0, controlsBound=false, SPECT=DBG.spect, lastSent=0, hudAcc=0;
+let gameOn=false, rafId=0, lastT=0, controlsBound=false, SPECT=DBG.spect||WATCH, lastSent=0, hudAcc=0;
 const INPUT={dx:0,dy:0,kx:0,ky:0,active:false,act:false,item:false};
 const BEANS=[];
 function enterGameView(){
@@ -5167,8 +5177,9 @@ function showResultPanel(m){ const h=m.hist[m.hist.length-1]; if(!h)return; cons
   else if(out)big=`<div class="big ng">脱落… 次は豆鉄砲で妨害だ 👹</div>`;
   const li=h.pass.map(p=>`<li style="color:${p.id===ME.id?'#7dffb0':'#fff'}">${esc(p.name)}${p.isCPU?'🤖':''}${p.byTime?'<small>（距離）</small>':''}</li>`).join('');
   $('#panel').innerHTML=`<h2>${stageLabel(m.stage)} ${final?'最終順位':'通過者'}</h2>${big}<ol>${li}</ol>${h.out.length?`<div class="outs">👹 脱落して鬼に：${h.out.map(p=>esc(p.name)).join('、')}</div>`:''}`;
-  $('#panel').className='show'; sfx(mine>=0?'goal':'fall'); }
+  $('#panel').className='show'; sfx(mine>=0||WATCH?'goal':'fall'); }
 function updateRoleUI(me){ const chip=$('#roleChip'); const oni=me.role==='oni';
+  if(me.role==='watch'){ chip.textContent='👀 先生は参加しません（電子黒板用）'; chip.style.background='#ffd34d'; chip.style.color='#1a1200'; return; }
   chip.textContent=oni?'👹 鬼（豆鉄砲）':'🏃 レース中'; chip.style.background=oni?'#ff4d5e':'#37d67a'; chip.style.color=oni?'#2a0307':'#04210f';
   $('#bAct').className='abtn'+(oni?' oni':''); $('#actIco').textContent=oni?'🫘':'⤴'; $('#actLbl').textContent=oni?'豆鉄砲':'ジャンプ'; $('#bItem').style.display=oni?'none':''; }
 /* 音（WebAudioの合成・ファイルなし） */
@@ -5193,12 +5204,13 @@ function loop(t){ rafId=requestAnimationFrame(loop); const dt=Math.min(0.25,(t-l
       else toHostFast({t:'p',d:[Math.round(O.x),Math.round(O.y),Math.round(O.s),Math.round(O.ang*100),O.mv?1:0,Math.round(O.vx||0),Math.round(O.vs||0),0,tt,snap.ep]}); } }
 }
 let _lastCount=-1;
-function stepLocal(dt,T,snap){ const me=ME.me(); if(!me)return; ME.tAt=T*1000;   // この位置を計算した時刻（測定用）
+function stepLocal(dt,T,snap){ const me=ME.me(); if(!me&&!WATCH)return; ME.tAt=T*1000;   // この位置を計算した時刻（測定用）
   if(KD['q'])camTurn(-2.2*dt,0); if(KD['e'])camTurn(2.2*dt,0);
   let ix=INPUT.active?INPUT.dx:INPUT.kx, is=INPUT.active?-INPUT.dy:-INPUT.ky; const act=INPUT.act; INPUT.act=false;
   { const cy=Math.cos(CAM.yaw), sy=Math.sin(CAM.yaw), a=ix*cy+is*sy, b=-ix*sy+is*cy; ix=a; is=b; }   // 入力は「見ている向き」基準
   const racing=(snap.phase==='race'||snap.phase==='intro')&&T>=0;
-  if(me.role==='run'){
+  if(!me){ INPUT.item=false; }   // 見るだけの先生機：動かす体が無い
+  else if(me.role==='run'){
     let jump=act;
     if(!racing||me.fin||snap.phase==='result'){ ix=0; is=0; jump=false; }
     else if(DBG.auto){ ME._th=(ME._th||0)-dt; if(ME._th<=0){ ME._th+=0.1; const o=(ST.mode==='surv'?survThink:botThink)(B,T,ME.botc,0.1); ME._ai=[o[0],o[1],o[2]]; } if(ME._ai){ ix=ME._ai[0]; is=ME._ai[1]; jump=ME._ai[2]; ME._ai[2]=false; } }
@@ -5237,7 +5249,7 @@ function fireBean(){ const now=NOW(); if(now<ME.shotReady||ME.ammo<=0)return; ME
   if(best){ const t=bd/BEAN_V; const tx=best.x+clamp(best.vx,-300,300)*t, ts=best.s+clamp(best.vs,-300,300)*t; a=Math.atan2(ts-O.s,tx-O.x); dy=(best.y+23-y0)/Math.max(40,Math.hypot(tx-O.x,ts-O.s)); }
   const b={x:O.x,y:y0,s:O.s,dx:Math.cos(a),ds:Math.sin(a),dy,age:0,mine:true}; BEANS.push(b); sfx('bean');
   toHost({t:'shot',x:Math.round(b.x),y:Math.round(b.y),s:Math.round(b.s),dx:b.dx,ds:b.ds,dy:b.dy,tt:Math.round(now-ME.snap.t0)}); }
-function updateHud(T,snap){ const me=ME.me(); if(!me)return; const now=NOW();
+function updateHud(T,snap){ const me=ME.me()||(WATCH?NOBODY:null); if(!me)return; const now=NOW();
   $('#timeTxt').textContent=ST.icon+' '+stageLabel(snap.stage)+'　⏱'+fmtT(snap.phase==='intro'?ST.limit*1000:snap.endsAt-now);
   $('#cntTxt').textContent='🏁 '+snap.finN+' / '+snap.need+(snap.stage>=2?'':'人通過');
   const rk=$('#rankTxt');
@@ -5256,7 +5268,7 @@ function drawProgress(snap,me){ const ov=R3.ov; if(!ov||!ov._w)return; const g=o
   const px=s=>x0+(x1-x0)*clamp(s/ST.goal,0,1);
   for(const p of snap.players){ if(!p.connected||p.role!=='run'||p.id===ME.id)continue; const q=POS[p.id]; if(!q)continue; g.fillStyle=p.color; g.globalAlpha=0.9; g.beginPath(); g.arc(px(p.fin?ST.goal:q.s),y,3.5,0,TAU); g.fill(); }
   g.globalAlpha=1; if(me.role==='run'){ g.fillStyle='#fff'; g.strokeStyle='#000'; g.lineWidth=2; g.beginPath(); g.arc(px(B.s),y,6.5,0,TAU); g.fill(); g.stroke(); g.fillStyle=me.color; g.beginPath(); g.arc(px(B.s),y,4,0,TAU); g.fill(); }
-  else { g.fillStyle='#ff4d5e'; g.beginPath(); g.arc(px(O.s),y+9,4,0,TAU); g.fill(); } }
+  else if(me.role==='oni'){ g.fillStyle='#ff4d5e'; g.beginPath(); g.arc(px(O.s),y+9,4,0,TAU); g.fill(); } }
 
 /* ===================== §3D 描画（three.js） =====================
    ゲームの (x, y, s) → three の (x, y, -s)。カメラは真後ろから前を見る。回らない＝酔いにくい。 */
@@ -5412,6 +5424,7 @@ function draw3D(dt,T,snap){ if(!R3.ok)return; if(R3.stageKey!==ST.key)buildStage
   if(iAmOni){ R3.aim.position.set(O.x,O.y+29,-O.s); R3.aim.rotation.y=O.ang; R3.aim.scale.set(BEAN_V*BEAN_LIFE,1,5); }
   // カメラ：自分の真後ろ。ゴールした後は まだ走っている先頭を追う。G＝ぜんたい（先生）
   let tx=0,ty=0,ts=0; if(me){ if(iAmOni){ tx=O.x; ty=O.y-18; ts=O.s; } else { tx=B.x; ty=B.y; ts=B.s; if(B.dead>0){ tx=CAM.x; ty=CAM.y; ts=CAM.s; } if((me.fin&&lead)||(SPECT&&lead)||(B.out&&lead)){ tx=lead.x; ty=lead.y; ts=lead.s; } else if(!B.on&&!B.dead){ ty=(B.y<CAM.y-70||B.y>CAM.y+120)?B.y:CAM.y; } } }
+  else if(WATCH){ if(lead){ tx=lead.x; ty=lead.y; ts=lead.s; } else { tx=CAM.x; ty=CAM.y; ts=CAM.s; } }   // 見るだけの先生機：いつも先頭。走っている人が居なければ その場
   if(iAmOni&&SPECT&&lead){ tx=lead.x; ty=lead.y; ts=lead.s; }
   if(CAM.snap){ CAM.x=tx; CAM.y=ty; CAM.s=ts; CAM.snap=false; } else { CAM.x+=(tx-CAM.x)*Math.min(1,dt*9); CAM.y+=(ty-CAM.y)*Math.min(1,dt*4); CAM.s+=(ts-CAM.s)*Math.min(1,dt*10); }
   const back=(SPECT?470:215)*(1-0.22*CAM.pitch), up=(SPECT?400:140)*(1+1.25*CAM.pitch), fx=Math.sin(CAM.yaw), fs=Math.cos(CAM.yaw), ah=SPECT?60:135;
@@ -5439,7 +5452,7 @@ function bindControls(){ if(controlsBound)return; controlsBound=true;
   //       ②固定しなくても、押したまま動かす／2本指スクロールで回る
   const gm=$('#game'); const locked=()=>document.pointerLockElement===gm;
   gm.addEventListener('pointerdown',e=>{ if(e.target.closest('button,#panel'))return; if(locked()){ e.preventDefault(); if(e.button===2)INPUT.item=true; else INPUT.act=true; return; } LOOK.drag=true; LOOK.moved=0; });
-  window.addEventListener('pointerup',e=>{ if(LOOK.drag&&LOOK.moved<6&&inGameView()&&!locked()){ try{ const r=gm.requestPointerLock(); if(r&&r.catch)r.catch(()=>{}); }catch(_){} } LOOK.drag=false; });
+  window.addEventListener('pointerup',e=>{ if(LOOK.drag&&LOOK.moved<6&&inGameView()&&!locked()&&!WATCH){ try{ const r=gm.requestPointerLock(); if(r&&r.catch)r.catch(()=>{}); }catch(_){} } LOOK.drag=false; });
   gm.addEventListener('pointermove',e=>{ if(!locked()&&!LOOK.drag)return; const mx=e.movementX||0, my=e.movementY||0; LOOK.moved+=Math.abs(mx)+Math.abs(my); camTurn(mx*0.0042,my*0.004); });
   gm.addEventListener('wheel',e=>{ e.preventDefault(); const k=e.deltaMode===1?16:1; camTurn(e.deltaX*k*0.0035,e.deltaY*k*0.0035); },{passive:false});
   gm.addEventListener('contextmenu',e=>e.preventDefault());
@@ -5448,7 +5461,7 @@ function bindControls(){ if(controlsBound)return; controlsBound=true;
 }
 function refreshMini(){ const spb=$('#spectBtn'); if(spb){ spb.style.display=NET.isHost?'':'none'; spb.innerHTML=(SPECT?'🎮じぶん':'👀先頭を見る')+'<span class="kb">G</span>'; }
   const sb=$('#sndBtn'); if(sb)sb.innerHTML=(SND.on?'🔊':'🔇')+'<span class="kb">M</span>'; }
-function toggleSpect(){ if(!NET.isHost)return; SPECT=!SPECT; refreshMini(); }
+function toggleSpect(){ if(!NET.isHost||WATCH)return; SPECT=!SPECT; refreshMini(); }
 function toggleSnd(){ SND.on=!SND.on; try{localStorage.setItem('athle_snd',SND.on?'1':'0');}catch(e){} refreshMini(); }
 const KD={};
 function updKeys(){ INPUT.kx=(KD['arrowright']||KD['d']?1:0)-(KD['arrowleft']||KD['a']?1:0); INPUT.ky=(KD['arrowdown']||KD['s']?1:0)-(KD['arrowup']||KD['w']?1:0); }
@@ -5604,7 +5617,7 @@ function runTests(){ const out=[]; let fail=0; const ok=(name,c,d)=>{ if(!c)fail
   for(const l of out)console.log(l); console.log('ATHLE_TEST_DONE fail='+fail);
   app().innerHTML='<div class="pad"><div class="card"><h2>試験 '+(fail?'FAIL '+fail:'全部PASS')+'</h2><p style="white-space:pre-wrap;font-size:12px">'+esc(out.join('\n'))+'</p></div></div>';
 }
-window.__T={HOST,ME,NET,B,O,POS,KINDS,stageFor,SYNC,posTarget,INPUT,BEANS,toHost,NOW,get ST(){return ST;},get SPECT(){return SPECT;}};
+window.__T={WATCH,HOST,ME,NET,B,O,POS,KINDS,stageFor,SYNC,posTarget,INPUT,BEANS,toHost,NOW,get ST(){return ST;},get SPECT(){return SPECT;}};
 
 /* ===================== 起動 ===================== */
 if(QS.has('bot')){ const a=QS.get('bot').split(',').map(Number); window.__tr=[]; const r=botRun(stageFor({k:a[0],seed:a[1]},a[2]),[-150,0,150][(a[1]+a[2])%3]); console.log('BOT '+JSON.stringify(r)); } else if(DBG.test)runTests(); else if(DBG.stress)startSolo(DBG.cpu); else renderPhase();

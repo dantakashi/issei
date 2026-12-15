@@ -122,7 +122,7 @@ const APPS = [
 
   { id: 'athle', group: 'rec', unit: '障害物レース', name: 'ふえおにアスレ', fact: '3ステージ', device: 'パソコン',
     desc: 'うごく床やしかけのあるコースを走るレースです。ステージは3つあり、上位3分の2が次のステージへ進みます。脱落した人は鬼になって、豆鉄砲で走る人のじゃまをします。',
-    img: 'assets/athle.jpg', student: 'athle/', watch: 'athle/teacher.html?watch=1', watchSoon: true, play: 'athle/teacher.html', status: 'open', isNew: true,
+    img: 'assets/athle.jpg', student: 'athle/', watch: 'athle/teacher.html?watch=1', play: 'athle/teacher.html', status: 'open', isNew: true,
     d: { kari: true,
       about: ['うごく床、きえる床、回るバーなどのしかけがあるコースを走る、勝ちぬきのレースです。コースは毎回、10種類の型の中から3つがえらばれます。', '各ステージで、ゴールした順に上位3分の2が次へ進みます。30人で始めると、20人、14人と減って、最後に優勝が決まります。', '脱落した人は鬼になって雲に乗り、豆鉄砲で走る人のじゃまをします。'],
       ...NO_SUBJECT, aim: [], flow: ['先生が部屋を作る。', '生徒が入ったら、先生が始める。', '3つのステージを続けて行い、最後に表彰をする。'],
