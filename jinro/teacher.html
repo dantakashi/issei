@@ -15,7 +15,7 @@ g.querySelector('form').addEventListener('submit',function(ev){ev.preventDefault
 var v=i.value.normalize('NFKC').trim().toLowerCase();crypto.subtle.digest('SHA-256',new TextEncoder().encode('issei|'+v)).then(function(b){if(hex(b)===H){try{localStorage.setItem(K,H);}catch(e){}on=false;R.classList.remove('tlock');g.remove();}else{er.textContent='パスワードがちがいます。';i.select();}});});});})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>宇宙人狼3D</title>
+<title>校舎人狼</title>
 <style>
 /* =========================================================================
    宇宙人狼3D（ローカル・クルーメイト 3D版）
@@ -5252,7 +5252,7 @@ function renderTop(){
   const student=(APP_ROLE==='student');
   const sub=student
     ? '先生が部屋を作ったら、教わったコードを入れて<b>参加</b>しよう。話し合いは<b>対面</b>（チャットなし）。'
-    : '同じWi-Fiでスマホ/Chromebookを持ちより、3Dの学校を歩いて遊ぶ宇宙人狼。話し合いは<b>対面</b>でやるのでチャットなし。最大40人。';
+    : '同じWi-Fiでスマホ/Chromebookを持ちより、3Dの学校を歩いて遊ぶ校舎人狼。話し合いは<b>対面</b>でやるのでチャットなし。最大40人。';
   const buttons=student
     ? `<button class="btn" onclick="go('joinName')">🚀 部屋に参加する</button>
        <button class="btn sec sm" onclick="go('pracName')">🧪 ひとりで練習（CPUと・通信なし）</button>`
@@ -5261,13 +5261,13 @@ function renderTop(){
     <button class="btn sec" onclick="go('joinName')">🚀 部屋に参加する</button>
     <button class="btn sec sm" onclick="go('pracName')">🧪 ひとりで練習（CPUと・通信なし）</button>`;
   app().innerHTML=`<div class="pad">
-  <div class="center"><h1>👾 宇宙人狼3D${student?'<span class="tag" style="vertical-align:middle;margin-left:6px">生徒用</span>':''}</h1>
+  <div class="center"><h1>🏫 校舎人狼${student?'<span class="tag" style="vertical-align:middle;margin-left:6px">生徒用</span>':''}</h1>
     <p class="small">${sub}</p></div>
   <div class="card">${buttons}</div>
   <div class="card"><h2 style="margin-top:0">ルール</h2>
     <ul class="steps">
       <li>3Dの学校を歩き回る。<b>クルー</b>は各部屋の<b>タスク</b>をこなす（バー100%で勝ち）。</li>
-      <li><b>インポスター</b>はこっそりクルーを<b>気絶</b>させる。近づくと💫ボタンが光る。</li>
+      <li><b>鬼</b>はこっそりクルーを<b>気絶</b>させる。近づくと💫ボタンが光る。</li>
       <li>視界はせまく、遠くと壁の向こうは見えない。</li>
       <li>気絶した人を見つけたら<b>通報</b>、あやしい時は<b>緊急ボタン</b>で会議。</li>
       <li>会議では<b>声に出して</b>議論し、投票で追放。<b>「赤い服の黒キャップ」</b>みたいに見た目でも言える。</li>
@@ -5323,7 +5323,7 @@ function renderHostLobby(){
     <p class="small center">CPUは学校を歩き回る練習相手（鬼になると気絶もさせてくる）。</p>
   </div>
   <div class="card"><h2>⚙ 設定</h2>
-    <div class="row" style="align-items:center"><span>インポスター（鬼）の数</span><span style="text-align:right">
+    <div class="row" style="align-items:center"><span>鬼の数</span><span style="text-align:right">
       <button class="tag" onclick="setImp(-1)">－</button> <b>${s.impAuto?('自動 '+autoImp(G.players.length)):s.impostors}</b> <button class="tag" onclick="setImp(1)">＋</button>
       <button class="tag ${s.impAuto?'on':''}" onclick="setAutoImp()" style="margin-left:6px">自動</button></span></div>
     <div class="row" style="align-items:center;margin-top:12px"><span>タスクの量（クリア目安・1人ぶん）</span><span style="text-align:right">
@@ -5331,7 +5331,7 @@ function renderHostLobby(){
     <p class="small">タスクは<b>全員で共有</b>。だれかが終えた台は消えて、しばらくすると別の場所に出てくる。クリアに必要な回数＝クルー人数×この数。</p>
     <div class="row" style="align-items:center;margin-top:12px"><span>追放時に正体を見せる</span><span style="text-align:right">
       <button class="tag ${s.revealRole?'on':'off'}" onclick="togReveal()">${s.revealRole?'見せる':'隠す'}</button></span></div>
-    <div class="row" style="align-items:center;margin-top:12px"><span>鬼（インポスター）の視界</span><span style="text-align:right">
+    <div class="row" style="align-items:center;margin-top:12px"><span>鬼の視界</span><span style="text-align:right">
       ${IMP_VISION_OPTS.map(o=>`<button class="tag ${(s.impVision||VISION_IMP)===o.v?'on':''}" onclick="setImpVision(${o.v})">${o.label}</button>`).join(' ')}</span></div>
     <div class="row" style="align-items:center;margin-top:12px"><span>ゲーム性（妨害＋ふっかつ）</span><span style="text-align:right">
       <button class="tag ${s.phaseC?'on':'off'}" onclick="togPhaseC()">${s.phaseC?'ON':'OFF'}</button></span></div>
@@ -5379,7 +5379,7 @@ function renderWatchBoard(){
       <div class="wbtag" id="watchNote">📺 ${WATCH_LABEL}</div>
       <div class="wbrow">
         <div class="wbbox c"><div class="wbl">🧑‍🚀 生徒<small>クルー</small></div><div class="wbn" id="wbCrew"></div></div>
-        <div class="wbbox i"><div class="wbl">😈 鬼<small>インポスター</small></div><div class="wbn" id="wbImp"></div></div>
+        <div class="wbbox i"><div class="wbl">😈 鬼</div><div class="wbn" id="wbImp"></div></div>
       </div>
       <div class="wbsabo" id="wbSabo"></div>
       <div class="wbtask"><span class="wbtl">🛠️ 作業</span><div class="wbbar"><span id="wbBar"></span></div><span class="wbtv" id="wbTask"></span></div>
@@ -5396,8 +5396,8 @@ function renderWatchBoard(){
 function renderReveal(){
   const imp=ME.isImp(); const medic=ME.isMedic(); const pc=ME.snap&&ME.snap.settings&&ME.snap.settings.phaseC;
   const fellowNames=(ME.fellow||[]).map(id=>{const p=ME.snap.players.find(x=>x.id===id);return p?p.name:'';}).filter(Boolean);
-  const fellow=imp?(fellowNames.length?`<p style="color:#fff">仲間：<b>${fellowNames.map(esc).join('、')}</b>（名前が赤く見える）</p>`:'<p style="color:#fff">あなたは1人のインポスター</p>'):'';
-  const roleName=imp?'インポスター':(medic?'クルー（保健委員）':'クルー');
+  const fellow=imp?(fellowNames.length?`<p style="color:#fff">仲間：<b>${fellowNames.map(esc).join('、')}</b>（名前が赤く見える）</p>`:'<p style="color:#fff">あなたは1人の鬼</p>'):'';
+  const roleName=imp?'鬼':(medic?'クルー（保健委員）':'クルー');
   const roleEmoji=imp?'😈':(medic?'⛑️':'🧑‍🚀');
   const me=ME.me();
   let extra='';
@@ -5834,7 +5834,7 @@ function updateActs(){
   const alive=me.alive, ghost=!alive, imp=ME.isImp();
   const tp=snap.taskProgress; const pct=tp.total?Math.round(tp.done/tp.total*100):0;
   $('#taskbar').firstElementChild.style.width=pct+'%';
-  const rc=$('#roleChip'); const rt=ghost?'👻 ゴースト':(imp?'😈 インポスター':(ME.isMedic()?'⛑️ 保健委員':'🧑‍🚀 クルー'));
+  const rc=$('#roleChip'); const rt=ghost?'👻 ゴースト':(imp?'😈 鬼':(ME.isMedic()?'⛑️ 保健委員':'🧑‍🚀 クルー'));
   if(rc._t!==rt){ rc.textContent=rt; rc._t=rt; rc.style.background=ghost?'#444c63':(imp?'#d63b49':'#2f9e63'); rc.style.color='#fff'; }
   $('#aliveTxt').textContent='生存 '+snap.players.filter(p=>p.alive&&p.connected).length;
   ctx.use=null; ctx.emg=false; ctx.fix=null; ctx.monitor=false;
@@ -5945,7 +5945,7 @@ function doSabo(){ const snap=ME.snap; if(!(snap&&snap.settings&&snap.settings.p
     <button class="btn sec sm" onclick="closeModal()">やめる</button>`); }
 window.pickSabo=()=>{ closeModal(); toHost({t:'sabotage'}); };
 function showHelp(){ showModal(`<h2>あそびかた</h2>
-  <p class="small">・左下のスティック（Chromebookは WASD／矢印）で移動。<br>・右下の <b>↺ ↻</b>（キー J／L）でカメラを45°ずつ回す。勝手には回らない。<br>・🛠️USE：光っている台でミニゲーム（キー E／スペース）。足元の黄色い矢印が一番近いタスクを指す。<br>・タスクは<b>クラス全員で共有</b>。だれかが終えた台は消えて、20〜35秒後に同じ部屋の別の場所に出てくる。<br>・本物のクルーがタスクを終えると台から光が出る（鬼がやっても光らず、台も消えない）。<br>・幽霊になっても台で0.2ぶん手伝える。幽霊は幽霊どうし見える。<br>・💫きぜつ：インポスターが近くの相手を気絶させる（約1秒かかり、その間は動けず近くの人に見られる／キー Q）。<br>・📺監視：監視の席で、カメラのある部屋を見張れる。<br>・📢通報：倒れている人を見つけたら押す→会議（キー R）。<br>・🆘緊急：緊急ボタンの近くで押す→会議（1人1回）。<br>・左上の地図：タップ（キー M）で大きくなる。黄色＝まだのタスク。<br>・会議は<b>声で議論</b>して投票。見た目（服の色・帽子）でも呼べる。</p>
+  <p class="small">・左下のスティック（Chromebookは WASD／矢印）で移動。<br>・右下の <b>↺ ↻</b>（キー J／L）でカメラを45°ずつ回す。勝手には回らない。<br>・🛠️USE：光っている台でミニゲーム（キー E／スペース）。足元の黄色い矢印が一番近いタスクを指す。<br>・タスクは<b>クラス全員で共有</b>。だれかが終えた台は消えて、20〜35秒後に同じ部屋の別の場所に出てくる。<br>・本物のクルーがタスクを終えると台から光が出る（鬼がやっても光らず、台も消えない）。<br>・幽霊になっても台で0.2ぶん手伝える。幽霊は幽霊どうし見える。<br>・💫きぜつ：鬼が近くの相手を気絶させる（約1秒かかり、その間は動けず近くの人に見られる／キー Q）。<br>・📺監視：監視の席で、カメラのある部屋を見張れる。<br>・📢通報：倒れている人を見つけたら押す→会議（キー R）。<br>・🆘緊急：緊急ボタンの近くで押す→会議（1人1回）。<br>・左上の地図：タップ（キー M）で大きくなる。黄色＝まだのタスク。<br>・会議は<b>声で議論</b>して投票。見た目（服の色・帽子）でも呼べる。</p>
   <button class="btn sec" onclick="closeModal()">とじる</button>`); }
 
 /* ===================== §RENDER 会議・結果・終了 ===================== */
@@ -5980,7 +5980,7 @@ window.castVote=id=>{ toHost({t:'vote',target:id}); };
 function renderResult(){
   const r=ME.snap.result; let msg,sub='';
   if(r.skipped){msg='だれも追放されなかった';sub='票がわれた／スキップ多数';}
-  else{ msg=`${esc(r.name)} を追放した`; if(r.reveal)sub=r.wasImp?'😈 …インポスターだった！':'🧑‍🚀 …クルーだった…'; else sub='正体は明かされない設定'; }
+  else{ msg=`${esc(r.name)} を追放した`; if(r.reveal)sub=r.wasImp?'😈 …鬼だった！':'🧑‍🚀 …クルーだった…'; else sub='正体は明かされない設定'; }
   app().innerHTML=`<div class="pad"><div class="bigrole ${r.wasImp?'crewbg':'impbg'}" ${r.skipped?'style="background:var(--panel2)"':''}>
     <div style="display:flex;justify-content:center">${r.skipped?'<span style="font-size:56px">🤝</span>':lookSVG(r.look,72)}</div>
     <div class="what" style="font-size:22px">${msg}</div><p style="color:#fff">${sub}</p></div>
@@ -5989,10 +5989,10 @@ function renderResult(){
 function renderEnd(){
   const snap=ME.snap,win=snap.winner; const youWon=(win==='impostor')===ME.isImp();
   const reveal=(snap.reveal||[]).map(r=>`<li>${lookSVG(r.look,32)}
-    <span class="pname">${esc(r.name)}${r.isHost?' 👑':''}${r.isCPU?' 🤖':''}<span class="plook">${esc(lookName2(r.look))}</span></span><span class="tag ${r.role==='impostor'?'off':'on'}">${r.role==='impostor'?'😈 インポスター':'🧑‍🚀'}</span></li>`).join('');
+    <span class="pname">${esc(r.name)}${r.isHost?' 👑':''}${r.isCPU?' 🤖':''}<span class="plook">${esc(lookName2(r.look))}</span></span><span class="tag ${r.role==='impostor'?'off':'on'}">${r.role==='impostor'?'😈 鬼':'🧑‍🚀'}</span></li>`).join('');
   app().innerHTML=`<div class="pad"><div class="bigrole ${win==='impostor'?'impbg':'crewbg'}">
     <div style="font-size:56px">${win==='impostor'?'😈':'🎉'}</div>
-    <div class="what">${win==='impostor'?'インポスターの勝ち':'クルーの勝ち'}</div>
+    <div class="what">${win==='impostor'?'鬼の勝ち':'クルーの勝ち'}</div>
     <p style="color:#fff">${NET.spec?'':(youWon?'やったね！あなたの勝ち！':'残念…次がんばろう')}</p></div>
     <div class="card"><h2 style="margin-top:0">正体</h2><ul class="plist">${reveal}</ul></div>
     ${NET.isHost?'<button class="btn crew" onclick="hRestart()">🔄 もう一度（同じメンバー）</button>':'<p class="small center">ホストが「もう一度」を押すとまた遊べます。</p>'}

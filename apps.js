@@ -97,7 +97,7 @@ const APPS = [
       care: ['生物ごとの数は、ゲームが自動で保っています。自然界のつり合いを再現したものではありません。'],
       src: [SRC_PLAN, SRC_CS] } },
 
-  { id: 'oni', group: 'rec', unit: '鬼ごっこ', name: 'ふえおに3D', fact: '', device: 'パソコン',
+  { id: 'oni', group: 'rec', unit: '鬼ごっこ', name: 'ふえおに', fact: '', device: 'パソコン',
     desc: '鬼につかまった人も鬼になる、増え鬼です。鬼は、手をのばして相手にさわります。',
     note: 'もとになった平面の版は、2026年7月に30人のクラスで使いました。',
     img: 'assets/oni.jpg', student: 'oni/', watch: 'oni/teacher.html?watch=1', play: 'oni/teacher.html', status: 'open', isNew: true,
@@ -105,11 +105,11 @@ const APPS = [
       about: ['鬼につかまった人も鬼になる、増え鬼です。自分の後ろから見る3Dの画面で、校庭や遊園地、裏山を走ります。', '鬼は、相手の方を向いて手をのばすと、さわることができます。逃げる人は、ダッシュや、拾ったアイテムで鬼を足止めできます。'],
       ...NO_SUBJECT, aim: [], flow: ['先生が部屋を作り、マップと時間をえらぶ。', '生徒が入ったら、先生が始める。最初の鬼は自動で決まる。', '時間が来るか、全員が鬼になったら終わる。'],
       prep: ['先生の端末1台と電子黒板、生徒1人に1台の端末（キーボードで動かす。画面のボタンでも動かせる）。'],
-      log: ['もとになった平面の版は、2026年7月7日に30人のクラスで使いました。', '3Dの版を授業で使った記録はありません。'],
+      log: ['もとになった平面の版は、2026年7月7日に30人のクラスで使いました。', 'いまの3Dの版を授業で使った記録はありません。'],
       care: ['画面が回るので、酔いやすい生徒がいます。「酔いどめ」の設定は、最初から入っています。', '「先生は参加しない」の先生用は、マップの全体を映します。人は小さく映ります。'],
       src: [] } },
 
-  { id: 'jinro', group: 'rec', unit: '人狼', name: '宇宙人狼3D', fact: '40人まで', device: 'パソコン',
+  { id: 'jinro', group: 'rec', unit: '人狼', name: '校舎人狼', fact: '40人まで', device: 'パソコン',
     desc: '校舎の中で作業を進める人たちの中に、じゃまをする役の人がまぎれています。話し合いと投票で、その人を見つけます。',
     img: 'assets/jinro.jpg', student: 'jinro/', watch: 'jinro/teacher.html?watch=1', play: 'jinro/teacher.html', status: 'open', isNew: true,
     d: { kari: true,
