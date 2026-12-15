@@ -58,6 +58,13 @@
   <p>パスワードを知りたい場合は、メールをください。<a class="mail" href="mailto:246020@ykg.ed.jp">246020@ykg.ed.jp</a></p>
   <p>一度入れた端末では、次からは聞かれません。</p>
 
+  <h2 id="access">生徒が入るためのパスワード</h2>
+  <p>1人で使うアプリ（数の第六感、グラマー・ガード、生存圏 ソロ、あてっこ対戦）は、はじめて開く端末で、生徒が入るためのパスワードを聞きます。先生が部屋を作る形のアプリには、このパスワードはありません。</p>
+  <p>下の欄に先生用のパスワードを入れると、生徒が入るためのパスワードが出ます。生徒に伝えてください。一度入れた端末では、次からは聞かれません。</p>
+  <form id="accF" style="display:flex;gap:8px;flex-wrap:wrap;margin:.6em 0"><input id="accI" type="password" autocomplete="off" aria-label="先生用のパスワード" placeholder="先生用のパスワード" style="font:inherit;padding:8px 12px;border:1.5px solid #1b2530;border-radius:10px;flex:1;min-width:200px"><button style="border:1.5px solid #1b2530;background:#1b2530;color:#fff;border-radius:10px;padding:8px 18px;font-weight:700">見る</button></form>
+  <p id="accO" class="callout" style="display:none"></p>
+  <p>平日の8時から16時までは、「授業中は、先生の許可を得てから使いましょう」という画面が、10分ごとに出ます。「わかりました」をおすと消えます。</p>
+
   <h2>使う前に確かめること</h2>
   <ul>
    <li>先生の端末と生徒の端末は、どちらもインターネットにつながっている必要があります。</li>
@@ -78,6 +85,16 @@
 </div>
 <script src="apps.js"></script>
 <script src="site.js"></script>
-<script>$('#side').innerHTML=sideNav('how',false);</script>
+<script>$('#side').innerHTML=sideNav('how',false);
+const ACC={t:'fbbb0aae02e03d57f924319b989aab6fe426fc3afb46fa0a2928a4e1c6d65a27',b:'9c6cd58e195a9c684a'};
+const hex=b=>Array.prototype.map.call(new Uint8Array(b),x=>('0'+x.toString(16)).slice(-2)).join('');
+const sha=s=>crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+$('#accF').addEventListener('submit',async e=>{ e.preventDefault(); const o=$('#accO'); o.style.display='block';
+  if(!(window.crypto&&crypto.subtle)){ o.textContent='このブラウザでは出せません。'; return; }
+  const v=$('#accI').value.normalize('NFKC').trim().toLowerCase();
+  if(hex(await sha('issei|'+v))!==ACC.t){ o.textContent='先生用のパスワードがちがいます。'; return; }
+  const k=new Uint8Array(await sha('issei-access-key|'+v)), b=ACC.b.match(/../g).map(h=>parseInt(h,16));
+  o.innerHTML='生徒が入るためのパスワード：<b style="font-size:1.5em;letter-spacing:.05em" id="accP"></b>'; $('#accP').textContent=new TextDecoder().decode(new Uint8Array(b.map((x,i)=>x^k[i]))); });
+</script>
 </body>
 </html>
