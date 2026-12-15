@@ -73,6 +73,7 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);ba
 /* ---- ゲーム画面（グラウンド） ---- */
 #game{position:fixed;inset:0;display:none;background:#05070d;touch-action:none;overflow:hidden}
 #game.show{display:block}
+#game.watch #acts,#game.watch #stick,#game.watch #stickKb,#game.watch #spectBtn,#game.watch #comfortBtn{display:none!important}   /* 見るだけの先生機：操作を出さない */
 #game.danger::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:4;
   box-shadow:inset 0 0 60px 18px #ff2d4055;animation:dpulse 0.8s infinite}
 @keyframes dpulse{0%,100%{opacity:.5}50%{opacity:1}}
@@ -4426,6 +4427,11 @@ three/build/three.module.js:
 "use strict";
 // 配布物の役割。student=参加だけ(ホスト不可)。teacher=全機能。宇宙人狼(ローカル・クルーメイト)と同じ方式。
 const APP_ROLE=(typeof window!=='undefined'&&window.APP_ROLE==='student')?'student':'teacher';
+// 2026-12-15 見るだけの先生機（teacher.html?watch=1・電子黒板に映すだけ）。ホストのプレイヤーを HOST.init で作らない＝G.players にホストが居ない。
+// 人数・役決め・タッチ・アイテム・CPU・勝敗・結果・生徒への配信は全部 G.players を回しているので、そこには手を入れていない。
+// 手を入れたのは「名簿に居ないホスト自身にも状態を届ける」（HOST.toAll）と、画面（全体カメラ固定・操作を出さない・表示）だけ。
+const WATCH=(APP_ROLE!=='student')&&/[?&]watch=1(?:&|$)/.test(location.search);
+const WATCH_NOTE='👀 先生は参加しません（電子黒板用）';
 /* ===================== 共通 ===================== */
 const $=(s,r=document)=>r.querySelector(s);
 const app=()=>document.getElementById('app');
@@ -4916,7 +4922,7 @@ const HOST={
   G:null,tick:null,fast:null,cpu:{},
   init(code,h){
     this.G={code,phase:'lobby',
-      players:[{id:h.id,name:h.name,isHost:true,isCPU:false,connected:true,color:COLORS[0],
+      players:WATCH?[]:[{id:h.id,name:h.name,isHost:true,isCPU:false,connected:true,color:COLORS[0],
                 x:CENTER.x,y:CENTER.y,moving:false,face:1,ang:-Math.PI/2,oni:false,firstOni:false,frozenUntil:0,taggedAt:null}],
       settings:{oniAuto:true,oniCount:1,gameSec:180,map:'kotei'},
       order:[],lastTag:null,result:null,graceUntil:0,endsAt:0,startedAt:0};
@@ -5114,7 +5120,7 @@ const HOST={
         const h=p.hist||(p.hist=[]); h.push([now,p.x,p.y]); while(h.length&&now-h[0][0]>LAG_MS)h.shift(); }
       const list=G.players.map(p=>({id:p.id,x:Math.round(p.x),y:Math.round(p.y),moving:p.moving,face:p.face,a:Math.round((p.ang||0)*100)/100,r:p.reachAt||0,oni:p.oni,hidden:!!p.hidden,lit:(p.litUntil||0)}));
       const msg={t:'pos',list};
-      G.players.forEach(v=>{ if(v.isCPU)return; if(v.id===ME.id)ME.recv(msg); else if(NET.conns[v.id])send(NET.conns[v.id],msg); });
+      this.toAll(msg);
     },90);
   },
   stopLoops(){ if(this.tick){clearInterval(this.tick);this.tick=null;} if(this.fast){clearInterval(this.fast);this.fast=null;} },
@@ -5124,9 +5130,10 @@ const HOST={
         color:p.color,x:Math.round(p.x),y:Math.round(p.y),moving:p.moving,face:p.face,a:Math.round((p.ang||0)*100)/100,oni:p.oni,hidden:!!p.hidden,lit:(p.litUntil||0),firstOni:p.firstOni,frozenUntil:p.frozenUntil||0,item:p.item||null,stun:((p.frozenUntil||0)>Date.now()?(p.stun||null):null)})),
       settings:G.settings,graceUntil:G.graceUntil,endsAt:G.endsAt,lastTag:G.lastTag,lastSearch:G.lastSearch,result:G.result,boxes:(G.boxes||[]).map(b=>[b.x,b.y,b.readyAt<=Date.now()?1:0]),traps:(G.traps||[]).map(t=>[t.id,t.x,t.y]),bombs:(G.bombs||[]).map(b=>({id:b.id,x0:Math.round(b.x0),y0:Math.round(b.y0),x:Math.round(b.x),y:Math.round(b.y)})),lastFx:G.lastFx||null};
   },
-  broadcast(){ const snap=this.snapshot();
-    this.G.players.forEach(p=>{ if(p.isCPU)return; if(p.id===ME.id)ME.recv(snap); else if(NET.conns[p.id])send(NET.conns[p.id],snap); });
-  }
+  broadcast(){ this.toAll(this.snapshot()); },
+  // 名簿の全員へ送る。見るだけの先生機は名簿に居ないので、自分の画面へは別に渡す
+  toAll(msg){ this.G.players.forEach(p=>{ if(p.isCPU)return; if(p.id===ME.id)ME.recv(msg); else if(NET.conns[p.id])send(NET.conns[p.id],msg); });
+    if(WATCH)ME.recv(msg); }
 };
 
 /* ===================== §ME 自分（受信） ===================== */
@@ -5142,7 +5149,8 @@ ME.recv=function(m){
         ME._graceGone=false; ME._wonShown=false; ME._wasHid=false; ME._wasLit=false; FX.length=0; SHAKE.until=0; _prevTagAt=0;   // ⑦ 演出状態を新ラウンドで初期化
         for(const id in POS){ POS[id].x=POS[id].tx; POS[id].y=POS[id].ty; POS[id].ang=POS[id].ta; }   // 再戦：他人の表示位置を新マップの目標へスナップ（旧マップ座標からの補間で線を引かない）
         const oniNames=m.players.filter(p=>p.oni).map(p=>p.name);
-        if(me&&me.oni)showCutin({ic:'👹',tx:'きみが 鬼だ！',sub:'5秒待ったら 追いかけろ！相手のほうを向いて ✋てをのばす',grad:'linear-gradient(90deg,#ff4d5e,#ff8c3a)',dur:2400});
+        if(WATCH)showCutin({ic:'👀',tx:'ゲーム開始！',sub:'鬼は '+oniNames.join('、')+'（5秒後に動く）',grad:'linear-gradient(90deg,#37d67a,#3ad0ff)',dur:2400});
+        else if(me&&me.oni)showCutin({ic:'👹',tx:'きみが 鬼だ！',sub:'5秒待ったら 追いかけろ！相手のほうを向いて ✋てをのばす',grad:'linear-gradient(90deg,#ff4d5e,#ff8c3a)',dur:2400});
         else showCutin({ic:'🏃',tx:'にげろ！',sub:'鬼は '+oniNames.join('、')+'（5秒後に動く）',grad:'linear-gradient(90deg,#37d67a,#3ad0ff)',dur:2400});
       }
       else if(me){ // タッチされた瞬間（自分が鬼になった）
@@ -5190,7 +5198,7 @@ function renderTop(){
     : '同じWi-Fiでスマホ/Chromebookを持ちよって遊ぶ<b>増え鬼</b>。タッチされたら鬼の仲間入り。さいごまで残った人の勝ち！';
   const buttons=student
     ? `<button class="btn" data-key="1 enter" onclick="go('joinName')">🏃 部屋に参加する</button>`
-    : `<button class="btn" data-key="1" onclick="go('hostName')">🎌 部屋を作る（ホスト）</button>
+    : `<button class="btn" data-key="1" onclick="${WATCH?'hostWatch()':"go('hostName')"}">🎌 部屋を作る（ホスト）</button>${WATCH?'<p class="small center" id="watchNote">'+WATCH_NOTE+'</p>':''}
     <button class="btn sec" data-key="2" onclick="go('joinName')">🏃 部屋に参加する</button>
     <button class="btn sec sm" data-key="3" onclick="startStress()">🧪 30人テスト（CPU29体で開始）</button>`;
   app().innerHTML=`<div class="pad">
@@ -5232,7 +5240,7 @@ function renderHostLobby(){
   const list=G.players.map(p=>`<li><span style="width:14px;height:14px;border-radius:50%;background:${p.color};display:inline-block"></span>
     <span class="pname">${esc(p.name)}${p.isHost?' 👑':''}${p.isCPU?' 🤖':''}</span></li>`).join('');
   app().innerHTML=`<div class="pad">
-  <div class="center"><h1>🎌 部屋ができました</h1><p class="small">この4文字をみんなに伝えてね</p><div class="code">${G.code}</div></div>
+  <div class="center"><h1>🎌 部屋ができました</h1><p class="small">この4文字をみんなに伝えてね</p><div class="code">${G.code}</div>${WATCH?'<p class="small" id="watchNote">'+WATCH_NOTE+'</p>':''}</div>
   <div class="card"><div class="row" style="margin-bottom:6px"><b>参加者 ${G.players.length}人（3〜${cap}）</b></div>
     <ul class="plist">${list}</ul>
     <div class="row"><button class="btn sec sm" data-key="c" onclick="hAddCPU()">🤖 CPUを追加</button>
@@ -5252,6 +5260,7 @@ function renderHostLobby(){
   <button class="btn crew" data-key="enter" ${G.players.length>=3?'':'disabled'} onclick="hStart()">▶ ゲーム開始（${G.players.length}人）</button>
   <p class="small center">${G.players.length>=3?'いつでも開始できます':'CPUを足して3人以上にしてください'}</p></div>`;
 }
+window.hostWatch=()=>{ app().innerHTML='<div class="pad"><div class="card center"><h1>準備中…</h1></div></div>'; startHost(''); };   // 見るだけの先生機は名前を聞かない（どこにも出ないため）
 window.hAddCPU=()=>HOST.addCPU();
 window.hDelCPU=()=>HOST.handle(ME.id,{t:'removeCPU'});
 window.setMap=id=>{ if(HOST.G.phase!=='lobby'||!MAPS[id])return; HOST.G.settings.map=id; applyMap(id); HOST.broadcast(); renderHostLobby(); };
@@ -5279,6 +5288,7 @@ const INPUT={dx:0,dy:0,kx:0,ky:0,active:false};
 function dbg(msg){ if(/ERR/i.test(msg)) console.warn('[onigokko] '+msg); }
 function enterGameView(){
   document.getElementById('game').classList.add('show');
+  if(WATCH){ SPECT=true; document.getElementById('game').classList.add('watch'); }   // 見るだけの先生機：全体カメラに固定
   const wantMap=(ME.snap&&ME.snap.settings&&ME.snap.settings.map)||'kotei'; if(wantMap!==CUR_MAP)applyMap(wantMap);
   if(!init3D())return;
   try{ if(!worldBuilt)buildWorld(); }catch(e){ dbg('BUILD ERR: '+(e&&e.message||e)); }
@@ -5613,7 +5623,7 @@ function loop(t){
   try{
     const dt=Math.min(0.05,((t-lastT)||16)/1000); lastT=t; WALK_PH+=dt*9;
     const ph=ME.snap?ME.snap.phase:null;
-    if(ph==='play'){ autoInput(t); stepLocal(dt); sendPos(t);
+    if(ph==='play'){ if(WATCH)lerpOthers(dt); else { autoInput(t); stepLocal(dt); sendPos(t); }
       const g2=ME.snap.graceUntil, now2=Date.now();   // ⑦e スタート瞬間（鬼が動き出す）＝graceUntil跨ぎで1回だけ🏁
       if(g2&&now2>=g2&&!ME._graceGone){ ME._graceGone=true; if(now2-g2<1500){ showCutin({ic:'🏁',tx:'スタート！！',grad:'linear-gradient(90deg,#37d67a,#3ad0ff)',dur:900}); sfx('go'); } } }
     const _d0=performance.now(); FPSM.f=FPSM.f*0.95+(1/Math.max(dt,0.001))*0.05; if((++FPSM.n%150)===0&&FPSM.n>300&&FPSM.f<36&&R3.ok&&R3.renderer.getPixelRatio()>0.76){ R3.renderer.setPixelRatio(R3.renderer.getPixelRatio()-0.25); resize3D(); }
@@ -5658,9 +5668,11 @@ function stepLocal(dt){
   }
   CAM.yv=(CAM.yv||0)+(tv-(CAM.yv||0))*Math.min(1,dt*(COMFORT.on?5:40));   // 酔いどめ中は回り始め・止まりを約0.2秒かけてなめらかに
   CAM.yaw=angWrap(CAM.yaw+CAM.yv*dt);
-  for(const id in POS){ if(id===ME.id)continue; const p=POS[id]; const k=Math.min(1,dt*12);
-    p.x+=(p.tx-p.x)*k; p.y+=(p.ty-p.y)*k; p.ang=(p.ang||0)+angWrap((p.ta||0)-(p.ang||0))*k; }
+  lerpOthers(dt);
 }
+// 他人の表示位置を、届いた位置へなめらかに寄せる
+function lerpOthers(dt){ for(const id in POS){ if(id===ME.id)continue; const p=POS[id]; const k=Math.min(1,dt*12);
+    p.x+=(p.tx-p.x)*k; p.y+=(p.ty-p.y)*k; p.ang=(p.ang||0)+angWrap((p.ta||0)-(p.ang||0))*k; } }
 let lastSent=0;
 function sendPos(t){ if(t-lastSent<85)return; lastSent=t; toHost({t:'pos',x:Math.round(ME.x),y:Math.round(ME.y),moving:ME.moving,face:ME.face,a:Math.round(ME.ang*100)/100,du:ME.dashUntil||0}); }
 function meColor(){ const p=ME.me(); return p?p.color:'#3ad0ff'; }
@@ -6015,12 +6027,12 @@ function draw3D(dt){
   else R3.tagRing.visible=false;
   if(lt&&lt.at&&lt.at!==_prevTagAt){ _prevTagAt=lt.at;
     if(lt.name!==ME.name){ fxBurst(lt.x,lt.y,8,['#ff4d5e','#ffd34d'],260,400,3,120);
-      if(dist(ME.x,ME.y,lt.x,lt.y)<700){ addShake(3,120); sfx('nearTag'); } } }
+      if(WATCH||dist(ME.x,ME.y,lt.x,lt.y)<700){ addShake(3,120); sfx('nearTag'); } } }
   const ls=snap.lastSearch;
   if(ls&&now-ls.at<700&&now-ls.at>=0){ const pr=(now-ls.at)/700; R3.searchRing.visible=true; R3.searchRing.position.set(ls.x,2+Hgt(ls.x,ls.y),ls.y); R3.searchRing.scale.setScalar(40+pr*SEARCH_R); R3.searchRing.material.opacity=(1-pr)*0.9; }
   else R3.searchRing.visible=false;
   // しげみIN瞬間の葉パフ／サーチで見つかった瞬間の黄フラッシュ（2D版と同じ）
-  const meHid2=!meOni&&insideBush(ME.x,ME.y);
+  const meHid2=!WATCH&&!meOni&&insideBush(ME.x,ME.y);
   if(meHid2&&!ME._wasHid)fxBurst(ME.x,ME.y-4,5,['#3ca052','#6fd47f','#9be7a8'],130,520,4,-40); ME._wasHid=meHid2;
   const _meLit=!!(meP&&(meP.lit||0)>now);
   if(_meLit&&!ME._wasLit){ const gm=document.getElementById('game'); gm.classList.add('searched'); clearTimeout(ME._litT); ME._litT=setTimeout(()=>gm.classList.remove('searched'),200); }
@@ -6050,8 +6062,8 @@ function updateActs(){
   const me=ME.me(); const now=Date.now(); const oni=ME.isOni();
   const runners=snap.players.filter(p=>p.connected&&!p.oni).length;
   const onis=snap.players.filter(p=>p.connected&&p.oni).length;
-  const rc=$('#roleChip'); rc.textContent=oni?'👹 おに':'🏃 にげろ';
-  rc.style.background=oni?'#d63b49':'#2f9e63'; rc.style.color='#fff';
+  const rc=$('#roleChip'); rc.textContent=WATCH?WATCH_NOTE:(oni?'👹 おに':'🏃 にげろ');
+  rc.style.background=WATCH?'#3b4a6b':(oni?'#d63b49':'#2f9e63'); rc.style.color='#fff';
   const left=Math.max(0,(snap.endsAt||0)-now);
   const tEl=$('#timeTxt'); tEl.textContent='⏱'+fmtT(left);
   if(left<10000){ tEl.classList.add('urgent'); tEl.style.color='#ff6b7a'; }              // ⑦f 残り10秒＝鼓動＋強い赤
@@ -6061,7 +6073,7 @@ function updateActs(){
   const bn=$('#graceBanner');
   if(snap.phase==='play'&&snap.graceUntil&&now<snap.graceUntil){
     const gs=Math.ceil((snap.graceUntil-now)/1000);
-    bn.className='show'; bn.innerHTML=oni?`👹 あと <b>${gs}</b> 秒で スタート！`:`🏃 にげろ！ 鬼は あと <b>${gs}</b> 秒 うごけない`;
+    bn.className='show'; bn.innerHTML=WATCH?`鬼は あと <b>${gs}</b> 秒 うごけない`:(oni?`👹 あと <b>${gs}</b> 秒で スタート！`:`🏃 にげろ！ 鬼は あと <b>${gs}</b> 秒 うごけない`);
   } else if(bn.className){ bn.className=''; bn.innerHTML=''; }
   // ✋ボタン（鬼のときだけ出す）
   const bR=$('#bReach'),rcd=$('#reachcd');
@@ -6142,7 +6154,7 @@ function bindControls(){
 function refreshMini(){ const spb=$('#spectBtn'); if(spb){ spb.style.display=NET.isHost?'':'none'; spb.innerHTML=(SPECT?'🎮じぶん':'👀ぜんたい')+'<span class="kb">G</span>'; }
   const sb=$('#sndBtn'); if(sb)sb.innerHTML=(SND.on?'🔊':'🔇')+'<span class="kb">M</span>';
   const cb=$('#comfortBtn'); if(cb){ cb.innerHTML='🌀酔いどめ'+(COMFORT.on?'ON':'OFF')+'<span class="kb">V</span>'; cb.style.borderColor=COMFORT.on?'#37d67a':''; } }
-function toggleSpect(){ if(!NET.isHost)return; SPECT=!SPECT; refreshMini(); }   // C-2 👀観戦（ホスト＝先生専用・プロジェクター用）
+function toggleSpect(){ if(!NET.isHost||WATCH)return; SPECT=!SPECT; refreshMini(); }   // C-2 👀観戦（ホスト＝先生専用・プロジェクター用）
 function toggleSnd(){ SND.on=!SND.on; try{localStorage.setItem('oni_snd',SND.on?'1':'0');}catch(e){} if(SND.on)sndInit(); refreshMini(); }
 function toggleComfort(){ COMFORT.on=!COMFORT.on; try{localStorage.setItem('oni_comfort',COMFORT.on?'1':'0');}catch(e){} refreshMini(); toast(COMFORT.on?'🌀酔いどめ ON（カメラがゆっくり回る・ゆれなし）':'🌀酔いどめ OFF'); }
 /* ===================== §KEY キーボード（11-06 本人「キーボードで完全に操作できるように・ショートカットキーを表示」） =====================
@@ -6157,6 +6169,7 @@ function onKeyDown(e){ const k=e.key.toLowerCase();
   if(inGameView()){
     if(['arrowup','arrowdown','arrowleft','arrowright',' ','w','a','s','d','shift','e','q','f','j','k','l','g','v','m','h','?','enter','tab'].includes(k))e.preventDefault();
     if(e.repeat&&!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k))return;
+    if(WATCH){ if(k==='m')toggleSnd(); else if(k==='h'||k==='?')showHelp(); return; }   // 見るだけの先生機：動かすキー・G・V は効かない
     KD[k]=true; updKeys();
     if(k===' '||k==='j'){ if(ME.isOni())doReach(); else doDash(); }
     else if(k==='shift'||k==='k')doDash();
@@ -6209,7 +6222,7 @@ function renderEnd(){
   const rank=res.ranking.map((r,i)=>`<li><b style="width:26px;text-align:center">${r.win?'🏆':(i+1)}</b>
     <span class="pname">${esc(r.name)}${r.isCPU?' 🤖':''}${i===0?' 👑':''}</span><span class="small">${r.label}</span></li>`).join('');
   app().innerHTML=`<div class="pad"><div class="bigrole ${iWon?'crewbg':'impbg'}">
-    <div style="font-size:56px">${iWon?'🎉':'👹'}</div>
+    <div style="font-size:56px">${iWon?'🎉':(WATCH?'🏁':'👹')}</div>
     <div class="what">${head}</div>
     <p style="color:#fff">かった人：<b>${wn}</b>${iWon?'　やったね！':''}</p></div>
     <div class="card"><h2 style="margin-top:0">けっか（ながく にげた順）</h2><ul class="plist">${rank}</ul></div>
@@ -6229,7 +6242,7 @@ function startStress(mapId){
   perfHud(true); HOST.startGame();
   if(QS.get('me')==='oni'){ const me=HOST.p(ME.id); if(me&&!me.oni){ const o=HOST.G.players.find(q=>q.oni&&q.isCPU); if(o){ o.oni=false; o.firstOni=false; const sp=spawnPos(1,n+1); o.x=sp.x; o.y=sp.y; }
       me.oni=true; me.firstOni=true; me.x=CENTER.x; me.y=CENTER.y; ME.x=me.x; ME.y=me.y; HOST.broadcast(); } }
-  if(QS.get('at')){ const [ax,ay,aa]=QS.get('at').split(',').map(Number); const me=HOST.p(ME.id); me.x=ME.x=ax; me.y=ME.y=ay; if(!isNaN(aa)){ me.ang=ME.ang=aa; CAM.yaw=aa; CAM.snap=true; } HOST.broadcast(); }   // 画面写真用：自分を置く x,y,向き
+  if(QS.get('at')&&!WATCH){ const [ax,ay,aa]=QS.get('at').split(',').map(Number); const me=HOST.p(ME.id); me.x=ME.x=ax; me.y=ME.y=ay; if(!isNaN(aa)){ me.ang=ME.ang=aa; CAM.yaw=aa; CAM.snap=true; } HOST.broadcast(); }   // 画面写真用：自分を置く x,y,向き
   if(QS.get('nograce')){ HOST.G.graceUntil=Date.now(); HOST.broadcast(); }
   if(QS.get('auto'))AUTO.on=true;
   if(QS.get('spect'))SPECT=true;   // 画面写真用：全体
