@@ -158,9 +158,25 @@ input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);ba
 @keyframes cband{0%{transform:skewY(-7deg) translateX(-130%);opacity:0}16%{transform:skewY(-7deg) translateX(0);opacity:1}78%{transform:skewY(-7deg) translateX(0);opacity:1}100%{transform:skewY(-7deg) translateX(6%);opacity:0}}
 @keyframes csub{0%,18%{opacity:0;transform:translateY(8px)}34%{opacity:1;transform:translateY(0)}82%{opacity:1}100%{opacity:0}}
 body.dbgshot #hud,body.dbgshot #minimap,body.dbgshot #acts,body.dbgshot #stick,body.dbgshot #camrot,body.dbgshot #topbtns,body.dbgshot #labels .nl{display:none!important}
-/* 見るだけの先生機（?watch=1）：自分の体が無いので操作の部品を出さない */
-body.spec #stick,body.spec #acts,body.spec #minimap,body.spec #topbtns{display:none!important}
-body.spec #camrot{right:16px}
+/* 見るだけの先生機（?watch=1）：ゲーム中は校舎を映さず、残っている人数だけを大きく出す（電子黒板で後ろの席から読む） */
+#wb{position:fixed;inset:0;z-index:40;background:var(--bg);display:flex;flex-direction:column;align-items:stretch;padding:2.5vh 3vw 3.5vh;gap:1.5vh;overflow:hidden}
+#wb .wbtag{align-self:flex-start;font-size:max(13px,2.2vh);font-weight:800;padding:.5vh 1.6vh;border-radius:99px;background:#444c63;color:#fff;white-space:nowrap}
+#wb .wbrow{flex:1;display:flex;gap:3vw;min-height:0}
+#wb .wbbox{flex:1;border-radius:3vh;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;overflow:hidden}
+#wb .wbbox.c{background:radial-gradient(120% 120% at 50% 0,#10502f,#0b2a1a)}
+#wb .wbbox.i{background:radial-gradient(120% 120% at 50% 0,#6a0f1c,#2a0710)}
+#wb .wbl{font-size:min(9vh,7vw);font-weight:900;color:#fff;line-height:1.1}
+#wb .wbl small{font-size:.38em;font-weight:700;opacity:.75;margin-left:.4em}
+#wb .wbn{font-size:min(38vh,26vw);font-weight:900;color:#fff;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#wb .wbn small{font-size:.26em;margin-left:.1em}
+#wb .wbn.bump{animation:wbbump .7s ease-out}
+@keyframes wbbump{0%{transform:scale(1)}25%{transform:scale(1.22);color:#ffd34d}100%{transform:scale(1)}}
+#wb .wbsabo{text-align:center;font-size:min(4.5vh,4vw);font-weight:800;color:#ffe9a8;min-height:5.5vh;line-height:5.5vh}
+#wb .wbtask{display:flex;align-items:center;gap:2vw}
+#wb .wbtl{font-size:min(5vh,4vw);font-weight:800;color:var(--sub);white-space:nowrap}
+#wb .wbbar{flex:1;height:5.5vh;background:#0d1322;border:2px solid var(--line);border-radius:99px;overflow:hidden}
+#wb .wbbar>span{display:block;height:100%;width:0%;background:linear-gradient(90deg,#37d67a,#3ad0ff);transition:width .3s}
+#wb .wbtv{font-size:min(7vh,5.5vw);font-weight:900;color:#fff;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media (max-width:520px){ #saboBanner{left:10px;top:200px} .nl{font-size:17px} }
 </style>
 </head>
@@ -4794,7 +4810,6 @@ function toHost(o){ if(NET.isHost)HOST.handle(ME.id,o); else if(NET.hostConn)sen
 const PEER_PREFIX='crew3d-';
 function startHost(myName,spec){
   if(!peerLibReady())return; NET.isHost=true; NET.spec=!!spec; ME.name=myName; let tries=0;
-  document.body.classList.toggle('spec',NET.spec);
   (function create(){
     const code=randCode(); const peer=new Peer(PEER_PREFIX+code,peerOptions()); NET.peer=peer;
     peer.on('open',id=>{NET.ready=true;ME.id=id;HOST.init(code,NET.spec?null:{id,name:myName});go('hostLobby');});
@@ -5088,7 +5103,6 @@ const HOST={
       const list=G.players.map(p=>({id:p.id,x:Math.round(p.x),y:Math.round(p.y),moving:p.moving,face:Math.round((p.face||0)*100)/100,alive:p.alive}));
       const msg={t:'pos',list};
       G.players.forEach(v=>{ if(v.isCPU)return; if(v.id===ME.id)ME.recv(msg); else if(NET.conns[v.id])send(NET.conns[v.id],msg); });
-      if(NET.spec)ME.recv(msg);
     },90);
   },
   stopLoops(){ if(this.tick){clearInterval(this.tick);this.tick=null;} if(this.fast){clearInterval(this.fast);this.fast=null;} },
@@ -5226,7 +5240,8 @@ function renderPhase(prevPhase){
     if(SCREEN==='joinWait'||ph==='lobby')return renderLobbySnap();
     return renderTop();
   }
-  if(ph==='play'){ if(ME.role&&!ME.revealSeen){stopGameView();return renderReveal();} return enterGameView(); }
+  if(ph==='play'){ if(NET.spec){stopGameView();return renderWatchBoard();}   // 見るだけの先生機は校舎を映さない（位置が手がかりになるため。2026-12-15 本人裁定）
+    if(ME.role&&!ME.revealSeen){stopGameView();return renderReveal();} return enterGameView(); }
   if(ph==='meeting'){stopGameView();return renderMeeting(prevPhase!=='meeting');}
   if(ph==='result'){stopGameView();return renderResult();}
   if(ph==='end'){stopGameView();return renderEnd();}
@@ -5242,7 +5257,7 @@ function renderTop(){
     ? `<button class="btn" onclick="go('joinName')">🚀 部屋に参加する</button>
        <button class="btn sec sm" onclick="go('pracName')">🧪 ひとりで練習（CPUと・通信なし）</button>`
     : `${WATCH_URL?`<button class="btn" id="watchHostBtn" onclick="hostWatch()">🛰️ 部屋を作る（先生は見るだけ）</button>
-    <div class="note" id="watchNote">📺 ${WATCH_LABEL}。この画面は全体を上から映すだけで、先生に役はつきません。先生も参加するときは、URL の <b>?watch=1</b> を外して開いてください。</div>`:`<button class="btn" onclick="go('hostName')">🛰️ 部屋を作る（ホスト）</button>`}
+    <div class="note" id="watchNote">📺 ${WATCH_LABEL}。ゲーム中は、のこっている生徒と鬼の人数だけを大きく映します。先生に役はつきません。先生も参加するときは、URL の <b>?watch=1</b> を外して開いてください。</div>`:`<button class="btn" onclick="go('hostName')">🛰️ 部屋を作る（ホスト）</button>`}
     <button class="btn sec" onclick="go('joinName')">🚀 部屋に参加する</button>
     <button class="btn sec sm" onclick="go('pracName')">🧪 ひとりで練習（CPUと・通信なし）</button>`;
   app().innerHTML=`<div class="pad">
@@ -5352,6 +5367,31 @@ function renderLobbySnap(){
       <div class="row" style="align-items:center;margin-top:6px">${me?lookSVG(me.look,44):''}<span class="pname" style="flex:4">${me?esc(lookName2(me.look)):''}</span></div><p class="small">見た目は参加した順に決まります（ゲーム中は変わりません）。</p></div>
     <div class="card"><b>参加者 ${snap.players.length}人</b> <span class="tag">${st.label}</span><ul class="plist">${list}</ul>
     <p class="small center">ホストが「開始」を押すまで待ってね…</p></div></div>`;
+}
+// 見るだけの先生機のゲーム中の画面：残っている生徒（クルー）と鬼の人数・作業の進みだけ。だれが・どこで、は出さない。
+// 役はホストだけが持つ（HOST.roles）ので、ここで数える。状態が届くたびに呼ばれ、2回目からは数字だけ入れ替える
+function renderWatchBoard(){
+  const G=HOST.G, snap=ME.snap; if(!G||!snap)return;
+  const al=HOST.alive(); const crew=al.filter(p=>HOST.roles[p.id]==='crew').length, imp=al.filter(p=>HOST.roles[p.id]==='impostor').length;
+  const tp=snap.taskProgress||{done:0,total:0}; const pct=tp.total?Math.min(100,Math.round(tp.done/tp.total*100)):0;
+  let wb=document.getElementById('wb');
+  if(!wb){ app().innerHTML=`<div id="wb">
+      <div class="wbtag" id="watchNote">📺 ${WATCH_LABEL}</div>
+      <div class="wbrow">
+        <div class="wbbox c"><div class="wbl">🧑‍🚀 生徒<small>クルー</small></div><div class="wbn" id="wbCrew"></div></div>
+        <div class="wbbox i"><div class="wbl">😈 鬼<small>インポスター</small></div><div class="wbn" id="wbImp"></div></div>
+      </div>
+      <div class="wbsabo" id="wbSabo"></div>
+      <div class="wbtask"><span class="wbtl">🛠️ 作業</span><div class="wbbar"><span id="wbBar"></span></div><span class="wbtv" id="wbTask"></span></div>
+    </div>`; wb=document.getElementById('wb'); }
+  const setN=(id,n)=>{ const e=document.getElementById(id); if(e._n===n)return; const first=e._n===undefined; e._n=n; e.innerHTML=n+'<small>人</small>';
+    if(!first){ e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump'); } };
+  setN('wbCrew',crew); setN('wbImp',imp);
+  document.getElementById('wbBar').style.width=pct+'%';
+  document.getElementById('wbTask').textContent=Math.floor(tp.done)+'／'+tp.total;
+  const sab=snap.sabotage, sb=document.getElementById('wbSabo');
+  const st=sab?`💡 ていでん！ のこり${sab.fixes.filter(f=>!f.done).length}か所・あと ${Math.max(0,Math.ceil((sab.endsAt-Date.now())/1000))}秒`:'';
+  if(sb._t!==st){ sb.textContent=st; sb._t=st; }
 }
 function renderReveal(){
   const imp=ME.isImp(); const medic=ME.isMedic(); const pc=ME.snap&&ME.snap.settings&&ME.snap.settings.phaseC;
@@ -5614,7 +5654,7 @@ function placeLabel(e,txt,cls,border,x,y,z,seen){
   if(e._c!==cls){ e.className=cls; e._c=cls; }
   if(border!==undefined&&e._b!==border){ e.style.borderColor=border; e._b=border; }
   if(!e._on){ e.style.display='block'; e._on=true; }
-  const d=R3.camera.position.distanceTo(_v.set(x,y,z)); const k=NET.spec?1:clamp(470/d,0.72,1.12);   // 見るだけの先生機はカメラが遠いので、名前を縮めない（電子黒板で後ろの席から読む）
+  const d=R3.camera.position.distanceTo(_v.set(x,y,z)); const k=clamp(470/d,0.72,1.12);
   e.style.transform=`translate(${s.x.toFixed(1)}px,${s.y.toFixed(1)}px) translate(-50%,-100%) scale(${k.toFixed(2)})`; }
 function hideAllLabels(){ for(const k in R3.labels){ const e=R3.labels[k]; e.style.display='none'; e._on=false; } for(const k in R3.slabels){ const e=R3.slabels[k]; e.style.display='none'; e._on=false; } }
 
@@ -5628,7 +5668,6 @@ function drawWorld3D(dt){
   if(R3.worldStage!==STAGE_ID)buildWorld3D();
   buildStations3D();
   const fx=ensureFx();
-  if(NET.spec)return drawSpec3D(dt,snap,fx);
   const meAlive=ME.alive(); const imp=ME.isImp(); let vis=imp?impVisionNow():VISION_CREW; const sab=snap.sabotage;
   if(sab&&sab.kind==='lights'&&!imp&&meAlive)vis=Math.min(vis,SABO_LIGHTS_VIS);
   U.uVis.value+=(vis-U.uVis.value)*Math.min(1,dt*4); U.uFog.value=(meAlive&&!DBG.room)?1:0; U.uMe.value.set(ME.x,0,ME.y);
@@ -5714,64 +5753,6 @@ function drawWorld3D(dt){
   for(const k in R3.slabels){ if(!sused.has(k)){ const e=R3.slabels[k]; if(e._on){e.style.display='none';e._on=false;} } }
 }
 
-/* ---- 見るだけの先生機の描画（?watch=1）。校舎の全体を上から。自分の体は無い。
-   電子黒板に映るので、役が分かるものは出さない：仲間の鬼の赤い名前・気絶の標的の光・捕獲の輪と「😈 名前」・幽霊。
-   暗がりと壁の切り抜きは外す。向きは ↺↻ で45°ずつ。 ---- */
-const SPEC_PITCH=1.25, SPEC_AV=1.9;   // 見下ろす角度（水平から約72°）／人の模型を大きめに描く倍率（遠くからでも見分けるため。当たり判定は変えない）
-function drawSpec3D(dt,snap,fx){
-  U.uFog.value=0; U.uCut.value=0;
-  if(CAM.turnT<1){ CAM.turnT=Math.min(1,CAM.turnT+dt/CAM_TURN); const e=1-Math.pow(1-CAM.turnT,3); CAM.yaw=CAM.yawFrom+(CAM.yawTo-CAM.yawFrom)*e; }
-  const cam=R3.camera; if(cam.far!==16000){ cam.near=60; cam.far=16000; cam.updateProjectionMatrix(); }
-  // 校舎の全体が入る距離：画面の横・たてのそれぞれで足りる距離の大きいほう
-  { const cx=MAP_W/2, cz=MAP_H/2, ac=Math.abs(Math.cos(CAM.yaw)), as=Math.abs(Math.sin(CAM.yaw));
-    const ex=(ac*MAP_W+as*MAP_H)/2+90, ez=(as*MAP_W+ac*MAP_H)/2+90;
-    const tv=Math.tan(cam.fov*Math.PI/360), th=tv*cam.aspect, sp=Math.sin(SPEC_PITCH), cp=Math.cos(SPEC_PITCH);
-    // 手前の辺は近いぶん大きく映る（距離 d-ez*cp）。その辺の横幅と、たての広がりの両方が入る d
-    const d=Math.max(ex/th+ez*cp, ez*sp/tv+ez*cp, 600);
-    cam.position.set(cx+Math.sin(CAM.yaw)*d*cp, d*sp, cz+Math.cos(CAM.yaw)*d*cp); cam.lookAt(cx,0,cz); cam.updateMatrixWorld(); }
-  _W=R3.renderer.domElement.clientWidth||1; _H=R3.renderer.domElement.clientHeight||1;
-  fx.meRing.visible=false; fx.arrow.visible=false; fx.kill.visible=false;
-  // 人：生きている人だけ（クルーから見える見え方）。全員が見える
-  const seen=new Set();
-  for(const p of snap.players){ const a0=R3.avatars[p.id]; if(!p.connected||!p.alive){ if(a0)a0.visible=false; continue; }
-    const q=POS[p.id]||{x:p.x,y:p.y,face:p.face||0,tface:p.face||0};
-    const a=avatarFor(R3.avatars,p.id,p.look||{c:0,h:0},false); a.visible=true; a.scale.setScalar(AV_S*SPEC_AV);
-    a.position.set(q.x,0,q.y); const tf=q.tface!=null?q.tface:q.face; a.userData.face+=wrapA(tf-a.userData.face)*Math.min(1,dt*12); a.rotation.y=a.userData.face;
-    animAvatar(a,q.moving,dt); seen.add(p.id); }
-  for(const id in R3.avatars){ if(!seen.has(id)&&R3.avatars[id].visible)R3.avatars[id].visible=false; }
-  // 倒れている人
-  const bseen=new Set();
-  for(const b of snap.bodies){ const a=avatarFor(R3.bodies,b.id,b.look||{c:0,h:0},false); a.scale.setScalar(AV_S*SPEC_AV);
-    a.position.set(b.x,9*SPEC_AV,b.y); a.rotation.set(-Math.PI/2,0,0); a.rotation.z=-(b.face||0); a.visible=true; bseen.add(b.id);
-    if(!a.userData.stars){ const st=new THREE.Group(); for(let k=0;k<4;k++){ const s=new THREE.Mesh(R3.geo.star,bmat('#ffe04d')); s.position.set(Math.cos(k*1.57)*16,0,Math.sin(k*1.57)*16); st.add(s);} a.userData.stars=st; R3.scene.add(st); }
-    a.userData.stars.position.set(b.x,26*SPEC_AV,b.y); a.userData.stars.scale.setScalar(AV_S*SPEC_AV); a.userData.stars.rotation.y+=dt*3; a.userData.stars.visible=true; }
-  for(const id in R3.bodies){ if(!bseen.has(id)){ R3.bodies[id].visible=false; if(R3.bodies[id].userData.stars)R3.bodies[id].userData.stars.visible=false; } }
-  // タスクの台（出ている台は全部。だれの台という区別は無い）
-  const tt=performance.now()/1000;
-  for(const s of STATIONS){ const o=R3.objs.st&&R3.objs.st[s.id]; if(!o)continue; o.g.visible=!s.cool; o.g.scale.setScalar(0.72*1.5);
-    o.gem.visible=!s.cool; o.gem.position.y=62+Math.sin(tt*2.4+s.x)*5; o.gem.rotation.y+=dt*2; o.top.material=bmat('#3ad0ff'); }
-  // 見えるタスクの光（設定がONのとき、クルーに見える物と同じ）
-  const tf=snap.taskFx; if(tf&&tf.n!==fx.sparkN){ fx.sparkN=tf.n; fx.sparkT=0; fx.sparkX=tf.x; fx.sparkZ=tf.y; }
-  if(fx.sparkT>=0){ fx.sparkT+=dt; const T=fx.sparkT/1.4;
-    fx.spark.forEach((m,k)=>{ const a=k*0.9+fx.sparkT*3, r=(10+6*Math.sin(k))*2; m.visible=T<1; m.position.set(fx.sparkX+Math.cos(a)*r, 30+T*120+k*5, fx.sparkZ+Math.sin(a)*r); m.scale.setScalar((1-T*0.7)*2.4); });
-    if(T>=1)fx.sparkT=-1; }
-  (R3.objs.camLights||[]).forEach(l=>{ l.visible=!!snap.watching&&(Math.floor(tt*3)%2===0); });
-  const sab=snap.sabotage;
-  fx.fix.forEach(m=>m.visible=false);
-  if(sab){ sab.fixes.forEach((f,i)=>{ if(f.done||!fx.fix[i])return; const m=fx.fix[i]; m.visible=true; m.position.set(f.x,3,f.y); m.scale.setScalar(1.1+0.2*Math.sin(tt*6)); }); }
-  R3.renderer.render(R3.scene,cam);
-  // ---- ラベル（名前は全員同じ見た目。赤い名前・標的の光は付けない） ----
-  const used=new Set();
-  for(const p of snap.players){ const a=R3.avatars[p.id]; if(!a||!a.visible)continue;
-    placeLabel(nameLabel(p.id),p.name,'nl',lookColor(p.look),a.position.x,82*SPEC_AV,a.position.z,true); used.add(p.id); }
-  for(const b of snap.bodies){ const a=R3.bodies[b.id]; if(!a||!a.visible)continue; placeLabel(nameLabel('B'+b.id),'😵 '+b.name,'nl body',lookColor(b.look),b.x,28*SPEC_AV,b.y,true); used.add('B'+b.id); }
-  for(const k in R3.labels){ if(!used.has(k)){ const e=R3.labels[k]; if(e._on){e.style.display='none';e._on=false;} } }
-  const sused=new Set();
-  placeLabel(stLabel('EMG'),'🆘 緊急ボタン','sl',undefined,EMG.x,52,EMG.y,true); sused.add('EMG');
-  if(sab){ sab.fixes.forEach((f,i)=>{ if(f.done)return; placeLabel(stLabel('FIX'+i),'🔧 なおす','sl fix',undefined,f.x,40,f.y,true); sused.add('FIX'+i); }); }
-  for(const k in R3.slabels){ if(!sused.has(k)){ const e=R3.slabels[k]; if(e._on){e.style.display='none';e._on=false;} } }
-}
-
 /* ---- ミニマップ（自分の位置・向き・未完タスク・修理点。他の人は出さない） ---- */
 const MINI={stage:null,bg:null,big:false,last:0};
 function drawMinimapStatic(){ const cv=$('#minimap'); if(!cv||!MAP_W)return; const big=MINI.big;
@@ -5814,7 +5795,7 @@ function loop(t){
     if(ph==='play'){ stepLocal(dt); sendPos(t); }
     updateActs();
     drawWorld3D(dt);
-    if(!NET.spec&&t-MINI.last>100){ MINI.last=t; drawMinimap(); }
+    if(t-MINI.last>100){ MINI.last=t; drawMinimap(); }
     PERF.fps=PERF.fps*0.92+(1/Math.max(dt,0.001))*0.08; PERF.frames++;
     if(PERF.frames>180&&PERF.frames%120===0&&PERF.fps<36&&R3.renderer.getPixelRatio()>0.76){ R3.renderer.setPixelRatio(R3.renderer.getPixelRatio()-0.25); resize3D(); }
     if(URLP.get('fps')&&(PERF.frames%15)===0)$('#fps').textContent=PERF.fps.toFixed(0)+'fps  '+R3.renderer.info.render.calls+'calls';
@@ -5822,7 +5803,6 @@ function loop(t){
   rafId=requestAnimationFrame(loop);
 }
 function stepLocal(dt){
-  if(NET.spec){ for(const id in POS){ const p=POS[id]; p.x+=(p.tx-p.x)*Math.min(1,dt*12); p.y+=(p.ty-p.y)*Math.min(1,dt*12); } return; }   // 見るだけ：自分は動かない。ほかの人の位置をなめらかにするだけ
   const me=ME.me(); if(!me)return; const ghost=!me.alive;
   const kg=ME.snap&&ME.snap.killing; const pinned=kg&&(kg.killer===ME.id||kg.victim===ME.id);
   if(pinned){ ME.x=kg.x; ME.y=kg.y; ME.moving=false; }
@@ -5843,7 +5823,7 @@ function stepLocal(dt){
   for(const id in POS){ if(id===ME.id)continue; const p=POS[id]; p.x+=(p.tx-p.x)*Math.min(1,dt*12); p.y+=(p.ty-p.y)*Math.min(1,dt*12); }
 }
 let lastSent=0;
-function sendPos(t){ if(NET.spec)return; if(t-lastSent<85)return; lastSent=t; toHost({t:'pos',x:Math.round(ME.x),y:Math.round(ME.y),moving:ME.moving,face:Math.round(ME.face*100)/100}); }
+function sendPos(t){ if(t-lastSent<85)return; lastSent=t; toHost({t:'pos',x:Math.round(ME.x),y:Math.round(ME.y),moving:ME.moving,face:Math.round(ME.face*100)/100}); }
 
 /* ボタン状態 */
 let ctx={use:null,kill:null,report:null,emg:false,fix:null,heal:null,monitor:false};
@@ -5854,14 +5834,6 @@ function updateActs(){
   const alive=me.alive, ghost=!alive, imp=ME.isImp();
   const tp=snap.taskProgress; const pct=tp.total?Math.round(tp.done/tp.total*100):0;
   $('#taskbar').firstElementChild.style.width=pct+'%';
-  if(NET.spec){   // 見るだけの先生機：役の表示のかわりに「参加しません」。操作ボタンは CSS で消してあり、ctx も空のまま
-    const rc=$('#roleChip'); const rt='📺 '+WATCH_LABEL; if(rc._t!==rt){ rc.textContent=rt; rc._t=rt; rc.style.background='#444c63'; rc.style.color='#fff'; }
-    $('#aliveTxt').textContent='生存 '+snap.players.filter(p=>p.alive&&p.connected).length;
-    ctx={use:null,kill:null,report:null,emg:false,fix:null,heal:null,monitor:false};
-    const bn=document.getElementById('saboBanner');
-    if(snap.sabotage){ const sab=snap.sabotage; const left=Math.max(0,Math.ceil((sab.endsAt-Date.now())/1000)); const remain=sab.fixes.filter(f=>!f.done).length;
-      bn.className='show'; bn.innerHTML=`💡 ていでん！ のこり<b>${remain}</b>か所（🔧）・あと ${left}秒で復旧`; } else if(bn.className){ bn.className=''; bn.innerHTML=''; }
-    return; }
   const rc=$('#roleChip'); const rt=ghost?'👻 ゴースト':(imp?'😈 インポスター':(ME.isMedic()?'⛑️ 保健委員':'🧑‍🚀 クルー'));
   if(rc._t!==rt){ rc.textContent=rt; rc._t=rt; rc.style.background=ghost?'#444c63':(imp?'#d63b49':'#2f9e63'); rc.style.color='#fff'; }
   $('#aliveTxt').textContent='生存 '+snap.players.filter(p=>p.alive&&p.connected).length;
@@ -5937,7 +5909,7 @@ function bindControls(){
   $('#bSabo').onclick=doSabo; $('#bHeal').onclick=doHeal;
   $('#helpBtn').onclick=showHelp; $('#minimap').onclick=toggleMap;
 }
-function toggleMap(){ if(NET.spec)return; MINI.big=!MINI.big; $('#minimap').classList.toggle('big',MINI.big); drawMinimapStatic(); drawMinimap(); }
+function toggleMap(){ MINI.big=!MINI.big; $('#minimap').classList.toggle('big',MINI.big); drawMinimapStatic(); drawMinimap(); }
 function doUse(){ if(ctx.fix!=null){toHost({t:'fixSabo',idx:ctx.fix});return;} if(ctx.use){openStation(ctx.use.st);return;} if(ctx.monitor){openMonitor();return;} if(ctx.emg){toHost({t:'emergency'});return;} }
 /* ===================== §MONITOR 監視モニター ===================== */
 let _monTimer=null;
