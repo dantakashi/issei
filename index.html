@@ -5,116 +5,24 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>一斉参加の授業アプリ</title>
 <meta name="description" content="生徒が自分の端末から同じ部屋に入り、先生が1つの画面で進める授業アプリの一覧。">
-<style>
-:root{--ink:#1b2530;--sub:#6a7682;--line:#e6e9ed;--bg:#fff;--soft:#f5f6f8;--acc:#d2452f;--acc-d:#b03521;--teal:#16879a}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic","Meiryo",system-ui,sans-serif;font-size:16px;line-height:1.7}
-a{color:inherit}
-button{font:inherit;color:inherit;cursor:pointer}
-.shell{display:grid;grid-template-columns:250px minmax(0,1fr) 270px;max-width:1340px;margin:0 auto;min-height:100vh}
-/* 左 */
-.side{border-right:1px solid var(--line);padding:22px 18px;position:sticky;top:0;height:100vh;overflow-y:auto}
-.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.12em;line-height:1.3;text-decoration:none}
-.logo svg{flex:0 0 auto}
-.nav{list-style:none;margin:22px 0 0;padding:0}
-.nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:10px;padding:9px 10px;text-align:left;font-weight:700;font-size:.98em}
-.nav button:hover{background:var(--soft)}
-.nav button.on{background:var(--ink);color:#fff}
-.nav button i{font-style:normal;margin-left:auto;font-size:.8em;font-weight:400;opacity:.7}
-.nav .dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
-.box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:.86em;line-height:1.65;box-shadow:0 2px 6px #1b253010}
-.box h3{margin:0 0 .3em;font-size:1.05em}
-.box ol{margin:0;padding-left:1.3em}.box li{margin:.25em 0}
-.box a{color:var(--teal);font-weight:700;word-break:break-all}
-/* まん中 */
-.main{padding:16px 22px 80px;min-width:0}
-.search{display:flex;gap:8px;position:sticky;top:0;background:#fffffff2;backdrop-filter:blur(6px);padding:8px 0 10px;z-index:3}
-.search input{flex:1;min-width:0;font:inherit;border:1px solid #cfd5db;border-radius:999px;padding:10px 18px 10px 42px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%231b2530' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 14px 50%/20px no-repeat}
-.search input:focus{outline:2px solid var(--ink);outline-offset:1px}
-.chips{display:none;gap:8px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
-.chips::-webkit-scrollbar{display:none}
-.chips button{flex:0 0 auto;border:1px solid #cfd5db;background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:.9em}
-.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
-.lead{font-size:.92em;color:var(--sub);margin:4px 0 0}
-h2.sec{font-size:1.12em;margin:26px 0 10px;line-height:1.35}
-h2.sec small{display:block;font-size:.72em;font-weight:400;color:var(--sub)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
-.grid.pick{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
-.card{background:#fff;border-radius:10px;box-shadow:0 2px 10px #1b25301f;overflow:hidden;display:flex;flex-direction:column;position:relative}
-.ph{aspect-ratio:4/3;background:#10161c;position:relative;overflow:hidden}
-.grid.pick .ph{aspect-ratio:16/9}
-.ph img{width:100%;height:100%;object-fit:cover;display:block}
-.badges{position:absolute;left:8px;top:8px;display:flex;gap:5px}
-.bd{font-size:.68em;font-weight:800;border-radius:5px;padding:1px 7px;background:#1b2530cc;color:#fff;letter-spacing:.03em}
-.bd.new{background:var(--acc)}
-.card.soon .ph img{filter:grayscale(1);opacity:.5}
-.cb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px;flex:1}
-.unit{font-size:.74em;color:var(--sub);font-weight:700}
-.name{font-size:1.06em;font-weight:800;line-height:1.35;margin:0}
-.fact{font-size:1.12em;font-weight:800;letter-spacing:.01em}
-.dev{font-size:.76em;color:var(--sub)}
-.desc{font-size:.84em;line-height:1.6;margin:4px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.card.open-d .desc{display:block}
-.more{align-self:flex-start;background:none;border:0;padding:0;font-size:.78em;color:var(--teal);font-weight:700}
-.note{font-size:.76em;color:var(--sub);margin:2px 0 0}
-.btns{display:flex;gap:6px;margin-top:auto;padding-top:10px}
-.btns a{flex:1;text-align:center;text-decoration:none;font-weight:800;font-size:.9em;border-radius:999px;padding:7px 6px;border:1.5px solid var(--ink);background:#fff}
-.btns a.go{background:var(--acc);border-color:var(--acc);color:#fff}
-.btns a.go:hover{background:var(--acc-d)}
-.btns span{flex:1;text-align:center;font-size:.82em;color:var(--sub);border:1.5px dashed #cfd5db;border-radius:999px;padding:7px 6px}
-.empty{color:var(--sub);padding:30px 0}
-/* 右 */
-.aside{border-left:1px solid var(--line);padding:26px 20px;font-size:.88em;position:sticky;top:0;height:100vh;overflow-y:auto}
-.aside h3{font-size:1em;margin:0 0 .5em}
-.aside p{margin:.4em 0;color:#3a4652}
-.aside hr{border:0;border-top:1px solid var(--line);margin:18px 0}
-.aside a{display:block;padding:5px 0;text-decoration:none;font-weight:700}
-.aside a:hover{text-decoration:underline}
-.aside .mail{color:var(--teal);word-break:break-all}
-.only-sp{display:none}
-@media (max-width:1120px){.shell{grid-template-columns:230px minmax(0,1fr)}.aside{display:none}.only-sp{display:block}}
-@media (max-width:760px){
- .shell{display:block}
- .side{position:static;height:auto;border:0;padding:12px 14px 0;overflow:visible}
- .side .nav,.side .box{display:none}
- .main{padding:0 12px 60px}
- .search{padding-top:6px}
- .chips{display:flex}
- .grid,.grid.pick{grid-template-columns:1fr 1fr;gap:10px}
- .grid.pick .ph{aspect-ratio:4/3}
- .cb{padding:8px 9px 10px}.name{font-size:.98em}.fact{font-size:1em}.desc{font-size:.8em}
- .btns{flex-direction:column}
-}
-</style>
+<link rel="stylesheet" href="site.css">
 </head>
 <body>
 <div class="shell">
- <aside class="side">
-  <a class="logo" href="./"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="4" width="24" height="15" rx="3" fill="#1b2530"/><rect x="12" y="19" width="6" height="3" fill="#1b2530"/><circle cx="7" cy="26" r="2.6" fill="#d2452f"/><circle cx="15" cy="26" r="2.6" fill="#16879a"/><circle cx="23" cy="26" r="2.6" fill="#e9a920"/></svg><span>一斉参加の<br>授業アプリ</span></a>
-  <ul class="nav" id="nav"></ul>
-  <div class="box"><h3>使い方</h3><ol><li>先生用のページを開くと、4けたの番号が出ます。その画面を電子黒板に映してください。</li><li>生徒は参加者用のページを開いて、番号を入れます。アプリを入れなくても使えます。</li><li>先生の画面に、入った人と終わった人が出ます。全員がそろったら、先生が次へ進めます。</li></ol></div>
-  <div class="box"><h3>先生用のパスワード</h3>先生用のページを開くには、パスワードが要ります。パスワードを知りたい場合は、メールをください。<br><a href="mailto:246020@ykg.ed.jp">246020@ykg.ed.jp</a></div>
- </aside>
-
+ <aside class="side" id="side"></aside>
  <main class="main">
   <div class="search"><input id="q" type="search" placeholder="アプリの名前や単元でさがす" aria-label="アプリの名前や単元でさがす"></div>
   <div class="chips" id="chips"></div>
-  <p class="lead">中学校の理科の授業で使うために作ったアプリを、教科書の順に並べました。どのアプリも、生徒が自分の端末から同じ部屋に入り、先生が1つの画面で進めます。</p>
+  <p class="lead">中学校の理科の授業で使うために作ったアプリを、教科書の順に並べました。どのアプリも、生徒が自分の端末から同じ部屋に入り、先生が1つの画面で進めます。札をおすと、くわしい説明のページが開きます。</p>
   <div id="out"></div>
-  <div class="only-sp">
-   <div class="box"><h3>使い方</h3><ol><li>先生用のページを開くと、4けたの番号が出ます。その画面を電子黒板に映してください。</li><li>生徒は参加者用のページを開いて、番号を入れます。アプリを入れなくても使えます。</li><li>先生の画面に、入った人と終わった人が出ます。全員がそろったら、先生が次へ進めます。</li></ol></div>
-   <div class="box"><h3>先生用のパスワード</h3>先生用のページを開くには、パスワードが要ります。パスワードを知りたい場合は、メールをください。<br><a href="mailto:246020@ykg.ed.jp">246020@ykg.ed.jp</a></div>
-   <div class="box">先生の端末と生徒の端末は、どちらもインターネットにつながっている必要があります。回線によっては、つながらないことがあります。</div>
-  </div>
  </main>
-
  <aside class="aside">
   <h3>このサイトについて</h3>
   <p>中学校の理科の授業で使うために作ったアプリの一覧です。アプリは、これからも増やしていきます。</p>
   <hr>
-  <h3>使う前に</h3>
-  <p>先生の端末と生徒の端末は、どちらもインターネットにつながっている必要があります。回線によっては、つながらないことがあります。</p>
+  <h3>はじめての方へ</h3>
+  <p>入り方と進め方は、どのアプリも同じです。</p>
+  <a href="how.html" style="color:#16879a">使い方を読む →</a>
   <hr>
   <h3>問い合わせ</h3>
   <p>先生用のパスワードを知りたい場合は、メールをください。</p>
@@ -124,28 +32,25 @@ h2.sec small{display:block;font-size:.72em;font-weight:400;color:var(--sub)}
  </aside>
 </div>
 <script src="apps.js"></script>
+<script src="site.js"></script>
 <script>
-const $=s=>document.querySelector(s);
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const COLORS={j1:'#2e8b57',j2:'#d2452f',j3:'#16879a',rec:'#6d55c2',etc:'#e9a920'};
-let cur='all', q='';
-const used=GROUPS.filter(g=>APPS.some(a=>a.group===g.id));
-function filters(){ const items=[{id:'all',name:'すべて',n:APPS.length}].concat(used.map(g=>({id:g.id,name:g.name,n:APPS.filter(a=>a.group===g.id).length})));
-  $('#nav').innerHTML=items.map(i=>`<li><button data-g="${i.id}" class="${cur===i.id?'on':''}"><span class="dot" style="background:${COLORS[i.id]||'#1b2530'}"></span>${esc(i.name)}<i>${i.n}</i></button></li>`).join('');
-  $('#chips').innerHTML=items.map(i=>`<button data-g="${i.id}" class="${cur===i.id?'on':''}">${esc(i.name)}</button>`).join('');
-  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{ cur=b.dataset.g; draw(); scrollTo({top:0}); }); }
-function card(a){ const g=GROUPS.find(x=>x.id===a.group), soon=a.status!=='open';
-  const btn=soon?'<span>まだ公開していません</span>':(a.teacher?`<a class="go" href="${esc(a.student)}">参加者用</a><a href="${esc(a.teacher)}">先生用</a>`:`<a class="go" href="${esc(a.student)}">開く</a>`);
-  return `<article class="card${soon?' soon':''}" id="app-${a.id}"><div class="ph"><img src="${esc(a.img)}" alt="${esc(a.name)}の画面" loading="lazy" style="object-position:${a.pos||'center'}"><div class="badges">${a.isNew?'<span class="bd new">新着</span>':''}${soon?'<span class="bd">準備中</span>':''}</div></div>
+let cur=new URLSearchParams(location.search).get('g')||'all', q='';
+if(cur!=='all'&&!GROUPS.some(g=>g.id===cur)) cur='all';
+function filters(){ $('#side').innerHTML=sideNav(cur,true);
+  $('#chips').innerHTML=[{id:'all',name:'すべて'}].concat(GROUPS).map(i=>`<button data-g="${i.id}" class="${cur===i.id?'on':''}">${esc(i.name)}</button>`).join('')+'<a href="how.html">使い方</a>';
+  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{ cur=b.dataset.g; try{ history.replaceState(null,'',location.pathname+(cur==='all'?'':'?g='+cur)); }catch(e){} draw(); scrollTo({top:0}); }); }
+function card(a){ const g=groupOf(a), soon=a.status!=='open';
+  return `<a class="card${soon?' soon':''}" href="app.html?id=${a.id}"><div class="ph"><img src="${esc(a.img)}" alt="${esc(a.name)}の画面" loading="lazy" style="object-position:${a.pos||'center'}"><div class="badges">${a.isNew?'<span class="bd new">新着</span>':''}${soon?'<span class="bd">準備中</span>':''}</div></div>
    <div class="cb"><span class="unit">${esc(g.name)}　${esc(a.unit)}</span><h3 class="name">${esc(a.name)}</h3>${a.fact?`<span class="fact">${esc(a.fact)}</span>`:''}${a.device?`<span class="dev">${esc(a.device)}</span>`:''}
-   <p class="desc">${esc(a.desc)}</p>${a.desc.length>52?'<button class="more">つづきを読む</button>':''}${a.note?`<p class="note">${esc(a.note)}</p>`:''}<div class="btns">${btn}</div></div></article>`; }
-function draw(){ filters(); const hit=a=>{ if(cur!=='all'&&a.group!==cur) return false; if(!q) return true; const g=GROUPS.find(x=>x.id===a.group); return (a.name+a.unit+a.desc+a.fact+a.device+g.name+g.sub).toLowerCase().includes(q); };
+   <p class="desc">${esc(a.desc)}</p><span class="go-d">くわしく見る →</span></div></a>`; }
+function draw(){ filters(); const hit=a=>{ if(cur!=='all'&&a.group!==cur) return false; if(!q) return true; const g=groupOf(a); return (a.name+a.unit+a.desc+a.fact+a.device+g.name+g.sub).toLowerCase().includes(q); };
   const list=APPS.filter(hit); let h='';
   if(cur==='all'&&!q){ const pk=APPS.filter(a=>a.pick); if(pk.length) h+=`<h2 class="sec"><small>まず見てほしいもの</small>ピックアップ</h2><div class="grid pick">${pk.map(card).join('')}</div>`; }
-  if(!list.length) h+='<p class="empty">見つかりませんでした。</p>';
-  for(const g of used){ const xs=list.filter(a=>a.group===g.id); if(!xs.length) continue; h+=`<h2 class="sec"><small>${esc(g.sub)}</small>${esc(g.name)}</h2><div class="grid">${xs.map(card).join('')}</div>`; }
-  $('#out').innerHTML=h;
-  document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{ const c=b.closest('.card'); c.classList.toggle('open-d'); b.textContent=c.classList.contains('open-d')?'とじる':'つづきを読む'; }); }
+  if(q&&!list.length) h+='<p class="empty">見つかりませんでした。</p>';
+  for(const g of GROUPS){ if(cur!=='all'&&g.id!==cur) continue; const xs=list.filter(a=>a.group===g.id);
+    if(!xs.length){ if(!q&&!countOf(g.id)&&cur===g.id) h+=`<h2 class="sec"><small>${esc(g.sub)}</small>${esc(g.name)}</h2><div class="zero-box">${esc(g.name)}のアプリは、まだありません。</div>`; continue; }
+    h+=`<h2 class="sec"><small>${esc(g.sub)}</small>${esc(g.name)}</h2><div class="grid">${xs.map(card).join('')}</div>`; }
+  $('#out').innerHTML=h; }
 $('#q').addEventListener('input',e=>{ q=e.target.value.trim().toLowerCase(); draw(); });
 $('#upd').textContent='アプリ '+APPS.length+'本（開けるもの '+APPS.filter(a=>a.status==='open').length+'本）';
 draw();

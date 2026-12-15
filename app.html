@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一斉参加の授業アプリ</title>
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="shell two">
+ <aside class="side" id="side"></aside>
+ <main class="main"><div class="doc" id="doc"></div></main>
+</div>
+<script src="apps.js"></script>
+<script src="site.js"></script>
+<script>
+const a=APPS.find(x=>x.id===new URLSearchParams(location.search).get('id'));
+const ul=xs=>'<ul>'+xs.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul>';
+const ol=xs=>'<ol>'+xs.map(x=>`<li>${esc(x)}</li>`).join('')+'</ol>';
+const ps=xs=>xs.map(x=>`<p>${esc(x)}</p>`).join('');
+function openers(a){
+  if(a.status!=='open') return '<div class="open"><span><b>まだ公開していません</b><small>公開したら、ここから開けます</small></span></div>';
+  let h='<div class="open">';
+  if(a.watch||a.play){
+    h+=`<a class="go" href="${esc(a.student)}"><b>参加者用</b><small>生徒が自分の端末で開く</small></a>`;
+    if(a.watch) h+=a.watchSoon?'<span><b>先生用（先生は参加しない）</b><small>準備中です</small></span>':`<a href="${esc(a.watch)}"><b>先生用（先生は参加しない）</b><small>電子黒板に映して、進めるだけ</small></a>`;
+    if(a.play) h+=`<a href="${esc(a.play)}"><b>先生用（先生も参加する）</b><small>先生も生徒といっしょに遊ぶ</small></a>`;
+  } else h+=`<a class="go" href="${esc(a.student)}"><b>開く</b><small>先生用のページはありません</small></a>`;
+  return h+'</div>'+((a.watch||a.play)?`<p class="srcs">先生用のページを開くには、パスワードが要ります。<a href="how.html#pw">パスワードについて</a></p>`:'');
+}
+function render(){
+  $('#side').innerHTML=sideNav(a?a.group:'all',false);
+  if(!a){ $('#doc').innerHTML='<p class="crumb"><a href="./">← 一覧へ</a></p><p>このアプリは見つかりませんでした。</p>'; return; }
+  const g=groupOf(a), d=a.d||{}; document.title=a.name+'｜一斉参加の授業アプリ';
+  let h=`<p class="crumb"><a href="./">一覧</a>　›　<a href="./?g=${g.id}">${esc(g.name)}</a>　›　${esc(a.name)}</p>
+   <div class="hero-ph"><img src="${esc(a.img)}" alt="${esc(a.name)}の画面" style="object-position:${a.pos||'center'}"></div>
+   <h1>${esc(a.name)}${a.sub?`<small>${esc(a.sub)}</small>`:''}</h1>
+   <div class="meta"><span class="tag">${esc(g.name)}</span><span class="tag">${esc(a.unit)}</span>${a.fact?`<span class="tag">${esc(a.fact)}</span>`:''}${a.device?`<span class="tag">${esc(a.device)}</span>`:''}</div>`;
+  if(d.kari) h+='<div class="kari">このページの説明は、点検前の仮の内容です。</div>';
+  h+=openers(a);
+  h+='<h2>どんなアプリか</h2>'+ps(d.about&&d.about.length?d.about:[a.desc]);
+  h+='<h2>教科書での位置</h2>'+(d.book&&d.book.length?ps(d.book.map(b=>b.t)):'<p class="none">まだ書いていません。</p>');
+  h+='<h2>学習指導要領での位置</h2>'+(d.cs?`<blockquote><cite>${esc(CS)}　${esc(d.cs.place)}</cite>${esc(d.cs.quote)}${d.cs.more?`<br><br>${esc(d.cs.more)}`:''}</blockquote>`:'<p class="none">教科の内容には位置づけていません。</p>');
+  if(d.aim&&d.aim.length) h+='<h2>ねらい</h2>'+ul(d.aim);
+  if(d.flow&&d.flow.length) h+='<h2>進め方の例</h2>'+ol(d.flow);
+  if(d.prep&&d.prep.length) h+='<h2>準備と条件</h2>'+ul(d.prep);
+  if(d.log&&d.log.length) h+='<h2>使った記録</h2>'+ul(d.log);
+  if(d.care&&d.care.length) h+='<h2>気をつけること</h2>'+ul(d.care);
+  if(d.src&&d.src.length) h+='<h2>出どころ</h2><div class="srcs">'+ul(d.src)+'</div>';
+  h+='<p class="crumb" style="margin-top:2.5em"><a href="./">← 一覧へもどる</a>　　<a href="how.html">使い方を読む</a></p>';
+  $('#doc').innerHTML=h;
+}
+render();
+</script>
+</body>
+</html>
