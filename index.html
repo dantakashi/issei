@@ -21,10 +21,10 @@ a{color:inherit}
 
 /* 頭 */
 header.hero{padding:54px 0 34px;overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:1.05fr .95fr;gap:36px;align-items:center}
+.hero .wrap{display:grid;grid-template-columns:1.25fr .75fr;gap:36px;align-items:center}
 .eyebrow{display:inline-flex;align-items:center;gap:.5em;font-weight:700;color:var(--red);font-size:.95em;letter-spacing:.08em}
 .eyebrow::before{content:"";width:2.2em;height:3px;background:var(--red);border-radius:3px}
-.hero h1{font-size:clamp(2.3rem,6.2vw,4.3rem);margin:.25em 0 .3em;letter-spacing:.01em}
+.hero h1{font-size:clamp(1.7rem,4.1vw,2.8rem);margin:.25em 0 .3em;letter-spacing:.01em}
 .hero h1 em{font-style:normal;background:linear-gradient(transparent 62%,#f2b63299 62%);padding:0 .08em}
 .lead{font-size:1.15em;color:var(--sub);max-width:28em}
 .cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
@@ -59,7 +59,8 @@ section{padding:34px 0}
 .grade>.lab b{display:block;font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:1.55em;line-height:1.2}
 .grade>.lab small{display:block;color:var(--sub);font-size:.82em;line-height:1.5;margin-top:.3em}
 .grade>.lab::before{content:"";display:block;width:46px;height:8px;border-radius:8px;background:var(--red);margin-bottom:12px}
-.g3>.lab::before{background:var(--teal)}.gx>.lab::before{background:var(--sun)}
+.g3>.lab::before{background:var(--teal)}.gr>.lab::before{background:#6d55c2}.gr .unit{color:#5a45a8}
+.fine.pw{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:.7em 1em;font-size:.95em;color:var(--ink)}.gx>.lab::before{background:var(--sun)}
 .list{display:flex;flex-direction:column;gap:20px;border-left:3px dashed var(--line);padding-left:26px}
 .app{background:var(--card);border:2.5px solid var(--ink);border-radius:var(--r);display:grid;grid-template-columns:44% 1fr;box-shadow:6px 6px 0 #22313f18;position:relative}
 .app::before{content:"";position:absolute;left:-38px;top:34px;width:15px;height:15px;border-radius:50%;background:var(--paper);border:3px solid var(--ink)}
@@ -114,10 +115,8 @@ footer .wrap{border-top:2px solid var(--line);padding-top:18px}
 <header class="hero">
  <div class="wrap">
   <div>
-   <span class="eyebrow">一斉参加の授業アプリ</span>
-   <h1>クラス全員で、<br><em>同じ場</em>に入る。</h1>
-   <p class="lead">生徒は自分の端末から入る。先生は1つの画面で進める。そういう形の授業アプリを、教科書の順にまとめた。</p>
-   <div class="cta"><a class="btn go" href="#list">アプリを見る <span class="arr">↓</span></a><a class="btn" href="#how">進め方</a></div>
+   <h1>一斉参加の授業アプリ</h1>
+   <p class="lead">中学校の理科の授業で使うために作ったアプリを、教科書の順に並べました。どのアプリも、生徒が自分の端末から同じ部屋に入り、先生が1つの画面で進めます。</p>
   </div>
   <svg class="dia" viewBox="0 0 520 400" role="img" aria-label="先生の画面に部屋の番号が出て、参加者の端末がそこへつながる図">
    <path class="wire" d="M260 205 C180 250 120 250 78 300"/><path class="wire" d="M260 205 C230 260 200 270 186 310"/><path class="wire" d="M260 205 C290 260 320 270 334 310"/><path class="wire" d="M260 205 C340 250 400 250 442 300"/>
@@ -136,13 +135,14 @@ footer .wrap{border-top:2px solid var(--line);padding-top:18px}
 
 <section id="how">
  <div class="wrap">
-  <div class="sec-h"><h2>進め方</h2><span>どのアプリも同じ</span></div>
+  <div class="sec-h"><h2>使い方</h2></div>
   <div class="steps">
-   <div class="step"><h3>先生が部屋を作る</h3><p>「先生用」を開くと、4けたの番号が出る。この画面を電子黒板に映す。</p></div>
-   <div class="step"><h3>みんなが番号を入れる</h3><p>「参加者用」を開いて、番号を入れる。入れるものは無い。ブラウザだけで動く。</p></div>
-   <div class="step"><h3>先生の画面で進める</h3><p>だれが入ったか、だれが終わったかが出る。そろったら、次へ進める。</p></div>
+   <div class="step"><h3>先生が部屋を作ります</h3><p>先生用のページを開くと、4けたの番号が出ます。その画面を電子黒板に映してください。</p></div>
+   <div class="step"><h3>生徒が番号を入れます</h3><p>生徒は参加者用のページを開いて、番号を入れます。アプリを入れなくても使えます。</p></div>
+   <div class="step"><h3>先生の画面で進めます</h3><p>先生の画面に、入った人と終わった人が出ます。全員がそろったら、先生が次へ進めます。</p></div>
   </div>
-  <p class="fine">先生の端末と参加者の端末が、どちらもインターネットにつながっていること。回線によっては、つながらないことがある。</p>
+  <p class="fine">先生の端末と生徒の端末は、どちらもインターネットにつながっている必要があります。回線によっては、つながらないことがあります。</p>
+  <p class="fine pw">先生用のページを開くには、パスワードが要ります。パスワードを知りたい場合は、メールをください。<a href="mailto:246020@ykg.ed.jp">246020@ykg.ed.jp</a></p>
  </div>
 </section>
 
@@ -155,24 +155,24 @@ footer .wrap{border-top:2px solid var(--line);padding-top:18px}
    <div class="list">
 
     <article class="app soon">
-     <div class="pic"><span class="ribbon">まだ公開していない</span><img class="fill" src="assets/hanno.jpg" alt="反応タイム対決の画面。全員の反応の速さが、陸上のレーンのように並ぶ" loading="lazy"></div>
+     <div class="pic"><span class="ribbon">まだ公開していません</span><img class="fill" src="assets/hanno.jpg" alt="反応タイム対決の画面。全員の反応の速さが、陸上のレーンのように並ぶ" loading="lazy"></div>
      <div class="body"><span class="unit">生物　刺激と反応</span><h3>反応タイム対決</h3>
-      <p>光と音への反応の速さを、クラスで比べる。</p></div>
+      <p>光や音の合図にどれだけ早く反応できるかを、クラスの全員で比べます。</p></div>
     </article>
 
     <article class="app new">
      <div class="pic duo"><span class="ribbon">試作</span><img class="big" src="assets/umachi-house.jpg" alt="Uの町の先生の画面。2階建ての家の断面に、家具や家電のタイルが置いてある" loading="lazy"><img class="ph" src="assets/umachi-phone.jpg" alt="Uの町のスマホの画面" loading="lazy"></div>
      <div class="body"><span class="unit">天気　大雨と防災</span><h3>Uの町<small>ある夏の日のものがたり</small></h3>
-      <p>家族でわが家にものを置き、のんびりした一日をすごす。夕方、雨が強まる。レベル4が出てからの10分で、何を守れるか。水が引いたあとに、本当の大雨での順番を確かめる。</p>
+      <p>4人が1つの家族になって、2階建ての家に家具や家電を置きます。夕方から雨が強くなり、レベル4の警報が出ます。水が来るまでの10分で何を2階へ運ぶかを、家族で決めます。最後に、本当の大雨ではいつ何をすればよかったかを確かめます。</p>
       <div class="tags"><span class="tag">4人で1つの家族</span><span class="tag dev">スマホ・パソコン</span></div>
       <div class="cta"><a class="btn go" href="u/">参加者用</a><a class="btn" href="u/teacher.html">先生用</a></div>
-      <p class="note">紙のボードゲーム版と同じきまり・同じ数字で動く。</p></div>
+      <p class="note">紙のボードゲーム版と、きまりも数字も同じです。</p></div>
     </article>
 
     <article class="app soon">
-     <div class="pic"><span class="ribbon">まだ公開していない</span><img class="fill L" src="assets/watt.jpg" alt="消費電力ランキングの画面。家電が消費電力の大きい順に並ぶ" loading="lazy"></div>
+     <div class="pic"><span class="ribbon">まだ公開していません</span><img class="fill L" src="assets/watt.jpg" alt="消費電力ランキングの画面。家電が消費電力の大きい順に並ぶ" loading="lazy"></div>
      <div class="body"><span class="unit">電流　電力</span><h3>消費電力ランキング</h3>
-      <p>班で家電の消費電力を予想して調べ、クラスのランキングにする。</p>
+      <p>班ごとに家電の消費電力を予想してから調べ、クラスのランキングを作ります。</p>
       <div class="tags"><span class="tag">50分</span></div></div>
     </article>
 
@@ -183,39 +183,66 @@ footer .wrap{border-top:2px solid var(--line);padding-top:18px}
    <div class="lab"><b>中学3年</b><small>理科</small></div>
    <div class="list">
 
-    <article class="app">
+    <article class="app ">
      <div class="pic"><img class="fill R" src="assets/hoshoku.jpg" alt="捕食圏の画面。草原にウサギとオオタカがいて、右に生態系ピラミッドが出ている" loading="lazy"></div>
      <div class="body"><span class="unit">生物　生物の数量のつり合い</span><h3>捕食圏</h3>
-      <p>全員がウサギかオオタカになって、同じ草原で生きる。生態系ピラミッドが、自分たちの動きで形を変える。終わると、早回しでふり返る。2026年12月に授業で使った。</p>
+      <p>生徒はウサギかオオタカになって、同じ草原で食べたり逃げたりします。生物の数が変わると、画面の生態系ピラミッドも形を変えます。終わったあとは、早回しの映像で数の変化をふり返ります。2026年12月の授業で使いました。</p>
       <div class="tags"><span class="tag">50分</span><span class="tag">45人まで</span><span class="tag dev">パソコン（キーボード）</span></div>
       <div class="cta"><a class="btn go" href="https://dantakashi.github.io/rika-rpg-play/hoshoku/">参加者用</a><a class="btn" href="https://dantakashi.github.io/rika-rpg-play/hoshoku/teacher.html">先生用</a></div></div>
     </article>
 
     <article class="app soon">
-     <div class="pic"><span class="ribbon">まだ公開していない</span><img class="fill" src="assets/seizonken.jpg" alt="生存圏の画面。草原にウサギ、ヘビ、バッタ、オオタカがいる" loading="lazy"></div>
+     <div class="pic"><span class="ribbon">まだ公開していません</span><img class="fill" src="assets/seizonken.jpg" alt="生存圏の画面。草原にウサギ、ヘビ、バッタ、オオタカがいる" loading="lazy"></div>
      <div class="body"><span class="unit">生物　食物網</span><h3>生存圏<small>教室版</small></h3>
-      <p>食物網の6種の生物になって生きのびる。</p></div>
+      <p>バッタやウサギ、ヘビ、オオタカなど6種類の生物になって、食べられる前に子を残すことを目指します。</p></div>
+    </article>
+
+   </div>
+  </div>
+
+  <div class="grade gr">
+   <div class="lab"><b>学級レク</b><small>教科の内容をふくまないもの</small></div>
+   <div class="list">
+
+    <article class="app ">
+     <div class="pic"><img class="fill" src="assets/oni.jpg" alt="ふえおに3Dの画面。公園のような場所を、後ろから見た人が走っている" loading="lazy"></div>
+     <div class="body"><span class="unit">鬼ごっこ</span><h3>ふえおに3D</h3>
+      <p>鬼につかまった人も鬼になる、増え鬼です。鬼は、手をのばして相手にさわります。</p>
+      <div class="tags"><span class="tag dev">パソコン</span></div>
+      <div class="cta"><a class="btn go" href="oni/">参加者用</a><a class="btn" href="oni/teacher.html">先生用</a></div>
+      <p class="note">もとになった平面の版は、2026年7月に30人のクラスで使いました。</p></div>
+    </article>
+
+    <article class="app ">
+     <div class="pic"><img class="fill" src="assets/jinro.jpg" alt="宇宙人狼3Dの画面。校舎のホールに、帽子と服の色がちがう人が集まっている" loading="lazy"></div>
+     <div class="body"><span class="unit">人狼</span><h3>宇宙人狼3D</h3>
+      <p>校舎の中で作業を進める人たちの中に、じゃまをする役の人がまぎれています。話し合いと投票で、その人を見つけます。</p>
+      <div class="tags"><span class="tag">40人まで</span><span class="tag dev">パソコン</span></div>
+      <div class="cta"><a class="btn go" href="jinro/">参加者用</a><a class="btn" href="jinro/teacher.html">先生用</a></div></div>
+    </article>
+
+    <article class="app ">
+     <div class="pic"><img class="fill" src="assets/athle.jpg" alt="ふえおにアスレの画面。空にうかぶコースを走っている" loading="lazy"></div>
+     <div class="body"><span class="unit">障害物レース</span><h3>ふえおにアスレ</h3>
+      <p>うごく床やしかけのあるコースを走るレースです。ステージは3つあり、上位3分の2が次のステージへ進みます。脱落した人は鬼になって、豆鉄砲で走る人のじゃまをします。</p>
+      <div class="tags"><span class="tag dev">パソコン</span></div>
+      <div class="cta"><a class="btn go" href="athle/">参加者用</a><a class="btn" href="athle/teacher.html">先生用</a></div></div>
     </article>
 
    </div>
   </div>
 
   <div class="grade gx">
-   <div class="lab"><b>そのほか</b><small>教科書の単元に入らないもの</small></div>
+   <div class="lab"><b>そのほか</b><small>いろいろな教科で使えるもの</small></div>
    <div class="list">
 
-    <article class="app">
+    <article class="app ">
      <div class="pic"><img class="fill LT" src="assets/atekko.jpg" alt="あてっこ対戦の画面。動物のカードが15枚並び、質問カードで相手の札をしぼりこむ" loading="lazy"></div>
-     <div class="body"><span class="unit">いろいろな教科　110題材</span><h3>あてっこ対戦</h3>
-      <p>質問をして、相手のカードを当てる。部屋の番号で、となりの人と対戦する。1人でも遊べる。</p>
+     <div class="body"><span class="unit">110題材</span><h3>あてっこ対戦</h3>
+      <p>相手が持っているカードを、質問をしながら当てます。部屋の番号を合わせると、となりの人と対戦できます。1人でも遊べます。</p>
       <div class="tags"><span class="tag">2人で対戦</span></div>
       <div class="cta"><a class="btn go" href="https://dantakashi.github.io/rika-rpg-play/quizbattle/">開く</a></div>
-      <p class="note">生徒向けの場所にあるので、授業の時間帯はパスワードがかかる。</p></div>
-    </article>
-
-    <article class="app soon nopic">
-     <div class="body"><span class="ribbon in">まだ公開していない</span><br><span class="unit">学級レク</span><h3>ふえおに</h3>
-      <p>30人で1つの場に入る増え鬼。2026年7月に30人で使った。</p></div>
+      <p class="note">生徒向けのサイトに置いてあるので、授業の時間帯はパスワードがかかります。</p></div>
     </article>
 
    </div>
@@ -223,6 +250,6 @@ footer .wrap{border-top:2px solid var(--line);padding-top:18px}
  </div>
 </section>
 
-<footer><div class="wrap">2026年12月15日 作成</div></footer>
+<footer><div class="wrap">2026年12月15日に作成しました。</div></footer>
 </body>
 </html>
