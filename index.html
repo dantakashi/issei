@@ -4,252 +4,152 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>一斉参加の授業アプリ</title>
-<meta name="description" content="クラスの全員が、自分の端末から同じ場に入る。先生の画面で進める授業アプリのまとめ。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+<meta name="description" content="生徒が自分の端末から同じ部屋に入り、先生が1つの画面で進める授業アプリの一覧。">
 <style>
-:root{--paper:#f6f1e7;--card:#fffdf8;--ink:#22313f;--sub:#5b6875;--line:#dccfb8;--red:#c8452f;--red-d:#a53521;--teal:#2f7f86;--sun:#f2b632;--r:22px}
+:root{--ink:#1b2530;--sub:#6a7682;--line:#e6e9ed;--bg:#fff;--soft:#f5f6f8;--acc:#d2452f;--acc-d:#b03521;--teal:#16879a}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{margin:0;color:var(--ink);font-family:"Zen Kaku Gothic New","BIZ UDPGothic","Yu Gothic","Meiryo",sans-serif;font-size:19px;line-height:1.8;font-weight:500;
- background:var(--paper);background-image:linear-gradient(#22313f0a 1px,transparent 1px),linear-gradient(90deg,#22313f0a 1px,transparent 1px);background-size:28px 28px}
-h1,h2,h3,.maru{font-family:"Zen Maru Gothic","Zen Kaku Gothic New","BIZ UDPGothic","Yu Gothic",sans-serif;font-weight:900;line-height:1.3;margin:0}
-p{margin:.5em 0}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Yu Gothic","Meiryo",system-ui,sans-serif;font-size:16px;line-height:1.7}
 a{color:inherit}
-.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
-
-/* 頭 */
-header.hero{padding:54px 0 34px;overflow:hidden}
-.hero .wrap{display:grid;grid-template-columns:1.25fr .75fr;gap:36px;align-items:center}
-.eyebrow{display:inline-flex;align-items:center;gap:.5em;font-weight:700;color:var(--red);font-size:.95em;letter-spacing:.08em}
-.eyebrow::before{content:"";width:2.2em;height:3px;background:var(--red);border-radius:3px}
-.hero h1{font-size:clamp(1.7rem,4.1vw,2.8rem);margin:.25em 0 .3em;letter-spacing:.01em}
-.hero h1 em{font-style:normal;background:linear-gradient(transparent 62%,#f2b63299 62%);padding:0 .08em}
-.lead{font-size:1.15em;color:var(--sub);max-width:28em}
-.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
-.btn{display:inline-flex;align-items:center;gap:.5em;text-decoration:none;font-weight:700;border-radius:999px;padding:.7em 1.5em;border:2.5px solid var(--ink);background:var(--card);box-shadow:0 4px 0 var(--ink);transition:transform .12s,box-shadow .12s}
-.btn:hover{transform:translateY(2px);box-shadow:0 2px 0 var(--ink)}
-.btn:active{transform:translateY(4px);box-shadow:none}
-.btn.go{background:var(--red);border-color:var(--red-d);color:#fff;box-shadow:0 4px 0 var(--red-d)}
-.btn.go:hover{box-shadow:0 2px 0 var(--red-d)}
-.btn .arr{font-size:1.1em;line-height:1}
-.dia{width:100%;height:auto;display:block;filter:drop-shadow(0 14px 24px #22313f22)}
-.dia .wire{stroke:var(--ink);stroke-width:2.5;fill:none;stroke-dasharray:3 9;stroke-linecap:round;animation:flow 1.2s linear infinite}
-@keyframes flow{to{stroke-dashoffset:-24}}
-.dia .pop{animation:pop 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
-.dia .pop:nth-of-type(2n){animation-delay:.5s}.dia .pop:nth-of-type(3n){animation-delay:1s}
-@keyframes pop{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
-
-/* 進め方 */
-section{padding:34px 0}
-.sec-h{display:flex;align-items:baseline;gap:.7em;margin-bottom:18px}
-.sec-h h2{font-size:1.7em}
-.sec-h span{color:var(--sub);font-size:.9em}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;counter-reset:s;margin-top:34px}
-.step{background:var(--card);border:2.5px solid var(--ink);border-radius:var(--r);padding:20px 20px 18px;position:relative;box-shadow:6px 6px 0 #22313f18}
-.step::before{counter-increment:s;content:counter(s);font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:1.5em;width:1.9em;height:1.9em;border-radius:50%;background:var(--sun);border:2.5px solid var(--ink);display:grid;place-items:center;margin:-44px 0 8px -6px}
-.step h3{font-size:1.2em;margin-bottom:.2em}
-.step p{margin:0;color:var(--sub);font-size:.95em;line-height:1.65}
-.fine{font-size:.88em;color:var(--sub);margin-top:16px}
-
-/* 学年のかたまり */
-.grade{display:grid;grid-template-columns:150px 1fr;gap:26px;padding:20px 0}
-.grade>.lab{position:sticky;top:18px;align-self:start}
-.grade>.lab b{display:block;font-family:"Zen Maru Gothic",sans-serif;font-weight:900;font-size:1.55em;line-height:1.2}
-.grade>.lab small{display:block;color:var(--sub);font-size:.82em;line-height:1.5;margin-top:.3em}
-.grade>.lab::before{content:"";display:block;width:46px;height:8px;border-radius:8px;background:var(--red);margin-bottom:12px}
-.g3>.lab::before{background:var(--teal)}.gr>.lab::before{background:#6d55c2}.gr .unit{color:#5a45a8}
-.fine.pw{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:.7em 1em;font-size:.95em;color:var(--ink)}.gx>.lab::before{background:var(--sun)}
-.list{display:flex;flex-direction:column;gap:20px;border-left:3px dashed var(--line);padding-left:26px}
-.app{background:var(--card);border:2.5px solid var(--ink);border-radius:var(--r);display:grid;grid-template-columns:44% 1fr;box-shadow:6px 6px 0 #22313f18;position:relative}
-.app::before{content:"";position:absolute;left:-38px;top:34px;width:15px;height:15px;border-radius:50%;background:var(--paper);border:3px solid var(--ink)}
-.app .pic{background:#1c2733;position:relative;min-height:210px;overflow:hidden;border-radius:calc(var(--r) - 3px) 0 0 calc(var(--r) - 3px)}
-.app .pic>img.fill{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.app .body{padding:18px 22px 20px}
-.app h3{font-size:1.45em}
-.app h3 small{display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-weight:500;font-size:.58em;color:var(--sub);margin-top:.15em}
-.unit{display:inline-block;font-weight:700;font-size:.82em;color:var(--red);margin-bottom:.15em;letter-spacing:.03em}
-.g3 .unit{color:var(--teal)}.gx .unit{color:#9a6d00}
-.tags{display:flex;gap:6px;flex-wrap:wrap;margin:.6em 0 .2em}
-.tag{font-size:.78em;font-weight:700;border-radius:999px;padding:.05em .8em;background:#ece4d3;color:#4a5560}
-.tag.dev{background:#dcecee;color:#1f5f66}
-.app p{font-size:.97em;line-height:1.7}
-.app .cta{margin-top:14px}.app .btn{padding:.5em 1.2em;font-size:.95em}
-.note{font-size:.84em;color:var(--sub)}
-.app.soon{border-style:dashed;box-shadow:none;background:#fffdf8cc}
-.app.soon .pic>img.fill{filter:grayscale(.55) contrast(.9);opacity:.8}
-.ribbon{position:absolute;left:12px;top:12px;background:var(--card);border:2px solid var(--ink);border-radius:999px;font-size:.78em;font-weight:700;padding:.05em .9em;z-index:1}
-.ribbon.in{position:static;display:inline-block;margin-bottom:.5em}
-.app.new .ribbon{background:var(--sun)}
-.app.nopic{grid-template-columns:1fr}
-/* Uの町の絵: 先生機とスマホを重ねる */
-.app.new{grid-template-columns:1fr}
-.app .pic.duo{background:linear-gradient(135deg,#f0e6d2,#dfcfae);min-height:0;aspect-ratio:2.1/1;border-radius:calc(var(--r) - 3px) calc(var(--r) - 3px) 0 0;border-bottom:2.5px solid var(--ink)}
-.duo .big{position:absolute;left:5%;top:11%;width:66%;height:auto;border:3px solid var(--ink);border-radius:10px;box-shadow:0 10px 20px #0003;display:block}
-.duo .ph{position:absolute;right:6%;top:9%;width:19%;height:auto;border:4px solid var(--ink);border-radius:16px;box-shadow:0 10px 20px #0004;display:block}
-.app .pic>img.fill.R{object-position:100% 50%}.app .pic>img.fill.L{object-position:0 50%}.app .pic>img.fill.LT{object-position:0 0}
-
-footer{padding:30px 0 60px;color:var(--sub);font-size:.85em}
-footer .wrap{border-top:2px solid var(--line);padding-top:18px}
-
-@media (max-width:860px){
- body{font-size:18px}
- header.hero{padding:30px 0 10px}
- .hero .wrap{grid-template-columns:1fr;gap:18px}
- .steps{grid-template-columns:1fr;gap:38px}
- .grade{grid-template-columns:1fr;gap:12px}
- .grade>.lab{position:static;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
- .grade>.lab::before{margin:0}.grade>.lab small{margin:0}
- .list{border-left:0;padding-left:0}
- .app{grid-template-columns:1fr}.app::before{display:none}
- .app .pic{min-height:0;aspect-ratio:16/9;border-radius:calc(var(--r) - 3px) calc(var(--r) - 3px) 0 0}
- .app .pic.duo{aspect-ratio:16/10;border-bottom:0}
- .duo .big{width:70%;top:14%;left:4%}.duo .ph{width:24%;right:4%;top:8%}
+button{font:inherit;color:inherit;cursor:pointer}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr) 270px;max-width:1340px;margin:0 auto;min-height:100vh}
+/* 左 */
+.side{border-right:1px solid var(--line);padding:22px 18px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.12em;line-height:1.3;text-decoration:none}
+.logo svg{flex:0 0 auto}
+.nav{list-style:none;margin:22px 0 0;padding:0}
+.nav button{display:flex;align-items:center;gap:10px;width:100%;background:none;border:0;border-radius:10px;padding:9px 10px;text-align:left;font-weight:700;font-size:.98em}
+.nav button:hover{background:var(--soft)}
+.nav button.on{background:var(--ink);color:#fff}
+.nav button i{font-style:normal;margin-left:auto;font-size:.8em;font-weight:400;opacity:.7}
+.nav .dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.box{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:14px;font-size:.86em;line-height:1.65;box-shadow:0 2px 6px #1b253010}
+.box h3{margin:0 0 .3em;font-size:1.05em}
+.box ol{margin:0;padding-left:1.3em}.box li{margin:.25em 0}
+.box a{color:var(--teal);font-weight:700;word-break:break-all}
+/* まん中 */
+.main{padding:16px 22px 80px;min-width:0}
+.search{display:flex;gap:8px;position:sticky;top:0;background:#fffffff2;backdrop-filter:blur(6px);padding:8px 0 10px;z-index:3}
+.search input{flex:1;min-width:0;font:inherit;border:1px solid #cfd5db;border-radius:999px;padding:10px 18px 10px 42px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%231b2530' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-4-4'/%3E%3C/svg%3E") 14px 50%/20px no-repeat}
+.search input:focus{outline:2px solid var(--ink);outline-offset:1px}
+.chips{display:none;gap:8px;overflow-x:auto;padding:2px 0 10px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:0 0 auto;border:1px solid #cfd5db;background:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:.9em}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.lead{font-size:.92em;color:var(--sub);margin:4px 0 0}
+h2.sec{font-size:1.12em;margin:26px 0 10px;line-height:1.35}
+h2.sec small{display:block;font-size:.72em;font-weight:400;color:var(--sub)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.grid.pick{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+.card{background:#fff;border-radius:10px;box-shadow:0 2px 10px #1b25301f;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.ph{aspect-ratio:4/3;background:#10161c;position:relative;overflow:hidden}
+.grid.pick .ph{aspect-ratio:16/9}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.badges{position:absolute;left:8px;top:8px;display:flex;gap:5px}
+.bd{font-size:.68em;font-weight:800;border-radius:5px;padding:1px 7px;background:#1b2530cc;color:#fff;letter-spacing:.03em}
+.bd.new{background:var(--acc)}
+.card.soon .ph img{filter:grayscale(1);opacity:.5}
+.cb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:2px;flex:1}
+.unit{font-size:.74em;color:var(--sub);font-weight:700}
+.name{font-size:1.06em;font-weight:800;line-height:1.35;margin:0}
+.fact{font-size:1.12em;font-weight:800;letter-spacing:.01em}
+.dev{font-size:.76em;color:var(--sub)}
+.desc{font-size:.84em;line-height:1.6;margin:4px 0 0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.card.open-d .desc{display:block}
+.more{align-self:flex-start;background:none;border:0;padding:0;font-size:.78em;color:var(--teal);font-weight:700}
+.note{font-size:.76em;color:var(--sub);margin:2px 0 0}
+.btns{display:flex;gap:6px;margin-top:auto;padding-top:10px}
+.btns a{flex:1;text-align:center;text-decoration:none;font-weight:800;font-size:.9em;border-radius:999px;padding:7px 6px;border:1.5px solid var(--ink);background:#fff}
+.btns a.go{background:var(--acc);border-color:var(--acc);color:#fff}
+.btns a.go:hover{background:var(--acc-d)}
+.btns span{flex:1;text-align:center;font-size:.82em;color:var(--sub);border:1.5px dashed #cfd5db;border-radius:999px;padding:7px 6px}
+.empty{color:var(--sub);padding:30px 0}
+/* 右 */
+.aside{border-left:1px solid var(--line);padding:26px 20px;font-size:.88em;position:sticky;top:0;height:100vh;overflow-y:auto}
+.aside h3{font-size:1em;margin:0 0 .5em}
+.aside p{margin:.4em 0;color:#3a4652}
+.aside hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+.aside a{display:block;padding:5px 0;text-decoration:none;font-weight:700}
+.aside a:hover{text-decoration:underline}
+.aside .mail{color:var(--teal);word-break:break-all}
+.only-sp{display:none}
+@media (max-width:1120px){.shell{grid-template-columns:230px minmax(0,1fr)}.aside{display:none}.only-sp{display:block}}
+@media (max-width:760px){
+ .shell{display:block}
+ .side{position:static;height:auto;border:0;padding:12px 14px 0;overflow:visible}
+ .side .nav,.side .box{display:none}
+ .main{padding:0 12px 60px}
+ .search{padding-top:6px}
+ .chips{display:flex}
+ .grid,.grid.pick{grid-template-columns:1fr 1fr;gap:10px}
+ .grid.pick .ph{aspect-ratio:4/3}
+ .cb{padding:8px 9px 10px}.name{font-size:.98em}.fact{font-size:1em}.desc{font-size:.8em}
+ .btns{flex-direction:column}
 }
-@media (prefers-reduced-motion:reduce){.dia .wire,.dia .pop{animation:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
+<div class="shell">
+ <aside class="side">
+  <a class="logo" href="./"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="4" width="24" height="15" rx="3" fill="#1b2530"/><rect x="12" y="19" width="6" height="3" fill="#1b2530"/><circle cx="7" cy="26" r="2.6" fill="#d2452f"/><circle cx="15" cy="26" r="2.6" fill="#16879a"/><circle cx="23" cy="26" r="2.6" fill="#e9a920"/></svg><span>一斉参加の<br>授業アプリ</span></a>
+  <ul class="nav" id="nav"></ul>
+  <div class="box"><h3>使い方</h3><ol><li>先生用のページを開くと、4けたの番号が出ます。その画面を電子黒板に映してください。</li><li>生徒は参加者用のページを開いて、番号を入れます。アプリを入れなくても使えます。</li><li>先生の画面に、入った人と終わった人が出ます。全員がそろったら、先生が次へ進めます。</li></ol></div>
+  <div class="box"><h3>先生用のパスワード</h3>先生用のページを開くには、パスワードが要ります。パスワードを知りたい場合は、メールをください。<br><a href="mailto:246020@ykg.ed.jp">246020@ykg.ed.jp</a></div>
+ </aside>
 
-<header class="hero">
- <div class="wrap">
-  <div>
-   <h1>一斉参加の授業アプリ</h1>
-   <p class="lead">中学校の理科の授業で使うために作ったアプリを、教科書の順に並べました。どのアプリも、生徒が自分の端末から同じ部屋に入り、先生が1つの画面で進めます。</p>
+ <main class="main">
+  <div class="search"><input id="q" type="search" placeholder="アプリの名前や単元でさがす" aria-label="アプリの名前や単元でさがす"></div>
+  <div class="chips" id="chips"></div>
+  <p class="lead">中学校の理科の授業で使うために作ったアプリを、教科書の順に並べました。どのアプリも、生徒が自分の端末から同じ部屋に入り、先生が1つの画面で進めます。</p>
+  <div id="out"></div>
+  <div class="only-sp">
+   <div class="box"><h3>使い方</h3><ol><li>先生用のページを開くと、4けたの番号が出ます。その画面を電子黒板に映してください。</li><li>生徒は参加者用のページを開いて、番号を入れます。アプリを入れなくても使えます。</li><li>先生の画面に、入った人と終わった人が出ます。全員がそろったら、先生が次へ進めます。</li></ol></div>
+   <div class="box"><h3>先生用のパスワード</h3>先生用のページを開くには、パスワードが要ります。パスワードを知りたい場合は、メールをください。<br><a href="mailto:246020@ykg.ed.jp">246020@ykg.ed.jp</a></div>
+   <div class="box">先生の端末と生徒の端末は、どちらもインターネットにつながっている必要があります。回線によっては、つながらないことがあります。</div>
   </div>
-  <svg class="dia" viewBox="0 0 520 400" role="img" aria-label="先生の画面に部屋の番号が出て、参加者の端末がそこへつながる図">
-   <path class="wire" d="M260 205 C180 250 120 250 78 300"/><path class="wire" d="M260 205 C230 260 200 270 186 310"/><path class="wire" d="M260 205 C290 260 320 270 334 310"/><path class="wire" d="M260 205 C340 250 400 250 442 300"/>
-   <rect x="110" y="26" width="300" height="180" rx="16" fill="#fffdf8" stroke="#22313f" stroke-width="5"/>
-   <rect x="126" y="42" width="268" height="148" rx="8" fill="#22313f"/>
-   <text x="260" y="84" text-anchor="middle" fill="#f6f1e7" style="font:700 17px 'Zen Kaku Gothic New',sans-serif">部屋の番号</text>
-   <text x="260" y="150" text-anchor="middle" fill="#f2b632" style="font:900 64px 'Zen Maru Gothic',sans-serif;letter-spacing:6px">4827</text>
-   <rect x="236" y="206" width="48" height="16" fill="#22313f"/><rect x="200" y="220" width="120" height="10" rx="5" fill="#22313f"/>
-   <g class="pop"><rect x="44" y="296" width="68" height="92" rx="12" fill="#fffdf8" stroke="#22313f" stroke-width="4"/><circle cx="78" cy="334" r="15" fill="#c8452f"/><rect x="60" y="360" width="36" height="7" rx="3.5" fill="#22313f"/></g>
-   <g class="pop"><rect x="152" y="306" width="68" height="92" rx="12" fill="#fffdf8" stroke="#22313f" stroke-width="4"/><circle cx="186" cy="344" r="15" fill="#2f7f86"/><rect x="168" y="370" width="36" height="7" rx="3.5" fill="#22313f"/></g>
-   <g class="pop"><rect x="300" y="306" width="68" height="92" rx="12" fill="#fffdf8" stroke="#22313f" stroke-width="4"/><circle cx="334" cy="344" r="15" fill="#f2b632"/><rect x="316" y="370" width="36" height="7" rx="3.5" fill="#22313f"/></g>
-   <g class="pop"><rect x="408" y="296" width="68" height="92" rx="12" fill="#fffdf8" stroke="#22313f" stroke-width="4"/><circle cx="442" cy="334" r="15" fill="#6d55c2"/><rect x="424" y="360" width="36" height="7" rx="3.5" fill="#22313f"/></g>
-  </svg>
- </div>
-</header>
+ </main>
 
-<section id="how">
- <div class="wrap">
-  <div class="sec-h"><h2>使い方</h2></div>
-  <div class="steps">
-   <div class="step"><h3>先生が部屋を作ります</h3><p>先生用のページを開くと、4けたの番号が出ます。その画面を電子黒板に映してください。</p></div>
-   <div class="step"><h3>生徒が番号を入れます</h3><p>生徒は参加者用のページを開いて、番号を入れます。アプリを入れなくても使えます。</p></div>
-   <div class="step"><h3>先生の画面で進めます</h3><p>先生の画面に、入った人と終わった人が出ます。全員がそろったら、先生が次へ進めます。</p></div>
-  </div>
-  <p class="fine">先生の端末と生徒の端末は、どちらもインターネットにつながっている必要があります。回線によっては、つながらないことがあります。</p>
-  <p class="fine pw">先生用のページを開くには、パスワードが要ります。パスワードを知りたい場合は、メールをください。<a href="mailto:246020@ykg.ed.jp">246020@ykg.ed.jp</a></p>
- </div>
-</section>
-
-<section id="list">
- <div class="wrap">
-  <div class="sec-h"><h2>アプリ</h2><span>教科書の順</span></div>
-
-  <div class="grade g2">
-   <div class="lab"><b>中学2年</b><small>理科</small></div>
-   <div class="list">
-
-    <article class="app soon">
-     <div class="pic"><span class="ribbon">まだ公開していません</span><img class="fill" src="assets/hanno.jpg" alt="反応タイム対決の画面。全員の反応の速さが、陸上のレーンのように並ぶ" loading="lazy"></div>
-     <div class="body"><span class="unit">生物　刺激と反応</span><h3>反応タイム対決</h3>
-      <p>光や音の合図にどれだけ早く反応できるかを、クラスの全員で比べます。</p></div>
-    </article>
-
-    <article class="app new">
-     <div class="pic duo"><span class="ribbon">試作</span><img class="big" src="assets/umachi-house.jpg" alt="Uの町の先生の画面。2階建ての家の断面に、家具や家電のタイルが置いてある" loading="lazy"><img class="ph" src="assets/umachi-phone.jpg" alt="Uの町のスマホの画面" loading="lazy"></div>
-     <div class="body"><span class="unit">天気　大雨と防災</span><h3>Uの町<small>ある夏の日のものがたり</small></h3>
-      <p>4人が1つの家族になって、2階建ての家に家具や家電を置きます。夕方から雨が強くなり、レベル4の警報が出ます。水が来るまでの10分で何を2階へ運ぶかを、家族で決めます。最後に、本当の大雨ではいつ何をすればよかったかを確かめます。</p>
-      <div class="tags"><span class="tag">4人で1つの家族</span><span class="tag dev">スマホ・パソコン</span></div>
-      <div class="cta"><a class="btn go" href="u/">参加者用</a><a class="btn" href="u/teacher.html">先生用</a></div>
-      <p class="note">紙のボードゲーム版と、きまりも数字も同じです。</p></div>
-    </article>
-
-    <article class="app soon">
-     <div class="pic"><span class="ribbon">まだ公開していません</span><img class="fill L" src="assets/watt.jpg" alt="消費電力ランキングの画面。家電が消費電力の大きい順に並ぶ" loading="lazy"></div>
-     <div class="body"><span class="unit">電流　電力</span><h3>消費電力ランキング</h3>
-      <p>班ごとに家電の消費電力を予想してから調べ、クラスのランキングを作ります。</p>
-      <div class="tags"><span class="tag">50分</span></div></div>
-    </article>
-
-   </div>
-  </div>
-
-  <div class="grade g3">
-   <div class="lab"><b>中学3年</b><small>理科</small></div>
-   <div class="list">
-
-    <article class="app ">
-     <div class="pic"><img class="fill R" src="assets/hoshoku.jpg" alt="捕食圏の画面。草原にウサギとオオタカがいて、右に生態系ピラミッドが出ている" loading="lazy"></div>
-     <div class="body"><span class="unit">生物　生物の数量のつり合い</span><h3>捕食圏</h3>
-      <p>生徒はウサギかオオタカになって、同じ草原で食べたり逃げたりします。生物の数が変わると、画面の生態系ピラミッドも形を変えます。終わったあとは、早回しの映像で数の変化をふり返ります。2026年12月の授業で使いました。</p>
-      <div class="tags"><span class="tag">50分</span><span class="tag">45人まで</span><span class="tag dev">パソコン（キーボード）</span></div>
-      <div class="cta"><a class="btn go" href="https://dantakashi.github.io/rika-rpg-play/hoshoku/">参加者用</a><a class="btn" href="https://dantakashi.github.io/rika-rpg-play/hoshoku/teacher.html">先生用</a></div></div>
-    </article>
-
-    <article class="app soon">
-     <div class="pic"><span class="ribbon">まだ公開していません</span><img class="fill" src="assets/seizonken.jpg" alt="生存圏の画面。草原にウサギ、ヘビ、バッタ、オオタカがいる" loading="lazy"></div>
-     <div class="body"><span class="unit">生物　食物網</span><h3>生存圏<small>教室版</small></h3>
-      <p>バッタやウサギ、ヘビ、オオタカなど6種類の生物になって、食べられる前に子を残すことを目指します。</p></div>
-    </article>
-
-   </div>
-  </div>
-
-  <div class="grade gr">
-   <div class="lab"><b>学級レク</b><small>教科の内容をふくまないもの</small></div>
-   <div class="list">
-
-    <article class="app ">
-     <div class="pic"><img class="fill" src="assets/oni.jpg" alt="ふえおに3Dの画面。公園のような場所を、後ろから見た人が走っている" loading="lazy"></div>
-     <div class="body"><span class="unit">鬼ごっこ</span><h3>ふえおに3D</h3>
-      <p>鬼につかまった人も鬼になる、増え鬼です。鬼は、手をのばして相手にさわります。</p>
-      <div class="tags"><span class="tag dev">パソコン</span></div>
-      <div class="cta"><a class="btn go" href="oni/">参加者用</a><a class="btn" href="oni/teacher.html">先生用</a></div>
-      <p class="note">もとになった平面の版は、2026年7月に30人のクラスで使いました。</p></div>
-    </article>
-
-    <article class="app ">
-     <div class="pic"><img class="fill" src="assets/jinro.jpg" alt="宇宙人狼3Dの画面。校舎のホールに、帽子と服の色がちがう人が集まっている" loading="lazy"></div>
-     <div class="body"><span class="unit">人狼</span><h3>宇宙人狼3D</h3>
-      <p>校舎の中で作業を進める人たちの中に、じゃまをする役の人がまぎれています。話し合いと投票で、その人を見つけます。</p>
-      <div class="tags"><span class="tag">40人まで</span><span class="tag dev">パソコン</span></div>
-      <div class="cta"><a class="btn go" href="jinro/">参加者用</a><a class="btn" href="jinro/teacher.html">先生用</a></div></div>
-    </article>
-
-    <article class="app ">
-     <div class="pic"><img class="fill" src="assets/athle.jpg" alt="ふえおにアスレの画面。空にうかぶコースを走っている" loading="lazy"></div>
-     <div class="body"><span class="unit">障害物レース</span><h3>ふえおにアスレ</h3>
-      <p>うごく床やしかけのあるコースを走るレースです。ステージは3つあり、上位3分の2が次のステージへ進みます。脱落した人は鬼になって、豆鉄砲で走る人のじゃまをします。</p>
-      <div class="tags"><span class="tag dev">パソコン</span></div>
-      <div class="cta"><a class="btn go" href="athle/">参加者用</a><a class="btn" href="athle/teacher.html">先生用</a></div></div>
-    </article>
-
-   </div>
-  </div>
-
-  <div class="grade gx">
-   <div class="lab"><b>そのほか</b><small>いろいろな教科で使えるもの</small></div>
-   <div class="list">
-
-    <article class="app ">
-     <div class="pic"><img class="fill LT" src="assets/atekko.jpg" alt="あてっこ対戦の画面。動物のカードが15枚並び、質問カードで相手の札をしぼりこむ" loading="lazy"></div>
-     <div class="body"><span class="unit">110題材</span><h3>あてっこ対戦</h3>
-      <p>相手が持っているカードを、質問をしながら当てます。部屋の番号を合わせると、となりの人と対戦できます。1人でも遊べます。</p>
-      <div class="tags"><span class="tag">2人で対戦</span></div>
-      <div class="cta"><a class="btn go" href="https://dantakashi.github.io/rika-rpg-play/quizbattle/">開く</a></div>
-      <p class="note">生徒向けのサイトに置いてあるので、授業の時間帯はパスワードがかかります。</p></div>
-    </article>
-
-   </div>
-  </div>
- </div>
-</section>
-
-<footer><div class="wrap">2026年12月15日に作成しました。</div></footer>
+ <aside class="aside">
+  <h3>このサイトについて</h3>
+  <p>中学校の理科の授業で使うために作ったアプリの一覧です。アプリは、これからも増やしていきます。</p>
+  <hr>
+  <h3>使う前に</h3>
+  <p>先生の端末と生徒の端末は、どちらもインターネットにつながっている必要があります。回線によっては、つながらないことがあります。</p>
+  <hr>
+  <h3>問い合わせ</h3>
+  <p>先生用のパスワードを知りたい場合は、メールをください。</p>
+  <a class="mail" href="mailto:246020@ykg.ed.jp">246020@ykg.ed.jp</a>
+  <hr>
+  <p style="font-size:.85em;color:#6a7682" id="upd"></p>
+ </aside>
+</div>
+<script src="apps.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const COLORS={j1:'#2e8b57',j2:'#d2452f',j3:'#16879a',rec:'#6d55c2',etc:'#e9a920'};
+let cur='all', q='';
+const used=GROUPS.filter(g=>APPS.some(a=>a.group===g.id));
+function filters(){ const items=[{id:'all',name:'すべて',n:APPS.length}].concat(used.map(g=>({id:g.id,name:g.name,n:APPS.filter(a=>a.group===g.id).length})));
+  $('#nav').innerHTML=items.map(i=>`<li><button data-g="${i.id}" class="${cur===i.id?'on':''}"><span class="dot" style="background:${COLORS[i.id]||'#1b2530'}"></span>${esc(i.name)}<i>${i.n}</i></button></li>`).join('');
+  $('#chips').innerHTML=items.map(i=>`<button data-g="${i.id}" class="${cur===i.id?'on':''}">${esc(i.name)}</button>`).join('');
+  document.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{ cur=b.dataset.g; draw(); scrollTo({top:0}); }); }
+function card(a){ const g=GROUPS.find(x=>x.id===a.group), soon=a.status!=='open';
+  const btn=soon?'<span>まだ公開していません</span>':(a.teacher?`<a class="go" href="${esc(a.student)}">参加者用</a><a href="${esc(a.teacher)}">先生用</a>`:`<a class="go" href="${esc(a.student)}">開く</a>`);
+  return `<article class="card${soon?' soon':''}" id="app-${a.id}"><div class="ph"><img src="${esc(a.img)}" alt="${esc(a.name)}の画面" loading="lazy" style="object-position:${a.pos||'center'}"><div class="badges">${a.isNew?'<span class="bd new">新着</span>':''}${soon?'<span class="bd">準備中</span>':''}</div></div>
+   <div class="cb"><span class="unit">${esc(g.name)}　${esc(a.unit)}</span><h3 class="name">${esc(a.name)}</h3>${a.fact?`<span class="fact">${esc(a.fact)}</span>`:''}${a.device?`<span class="dev">${esc(a.device)}</span>`:''}
+   <p class="desc">${esc(a.desc)}</p>${a.desc.length>52?'<button class="more">つづきを読む</button>':''}${a.note?`<p class="note">${esc(a.note)}</p>`:''}<div class="btns">${btn}</div></div></article>`; }
+function draw(){ filters(); const hit=a=>{ if(cur!=='all'&&a.group!==cur) return false; if(!q) return true; const g=GROUPS.find(x=>x.id===a.group); return (a.name+a.unit+a.desc+a.fact+a.device+g.name+g.sub).toLowerCase().includes(q); };
+  const list=APPS.filter(hit); let h='';
+  if(cur==='all'&&!q){ const pk=APPS.filter(a=>a.pick); if(pk.length) h+=`<h2 class="sec"><small>まず見てほしいもの</small>ピックアップ</h2><div class="grid pick">${pk.map(card).join('')}</div>`; }
+  if(!list.length) h+='<p class="empty">見つかりませんでした。</p>';
+  for(const g of used){ const xs=list.filter(a=>a.group===g.id); if(!xs.length) continue; h+=`<h2 class="sec"><small>${esc(g.sub)}</small>${esc(g.name)}</h2><div class="grid">${xs.map(card).join('')}</div>`; }
+  $('#out').innerHTML=h;
+  document.querySelectorAll('.more').forEach(b=>b.onclick=()=>{ const c=b.closest('.card'); c.classList.toggle('open-d'); b.textContent=c.classList.contains('open-d')?'とじる':'つづきを読む'; }); }
+$('#q').addEventListener('input',e=>{ q=e.target.value.trim().toLowerCase(); draw(); });
+$('#upd').textContent='アプリ '+APPS.length+'本（開けるもの '+APPS.filter(a=>a.status==='open').length+'本）';
+draw();
+</script>
+<noscript><p style="padding:20px">このページは、JavaScript を使ってアプリの一覧を出しています。</p></noscript>
 </body>
 </html>
